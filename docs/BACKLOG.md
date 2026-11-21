@@ -17,6 +17,11 @@ The contract rules and IR validation already use the Rust compiler core and
 VM core directly; this work removes the remaining Python tooling dependency
 rather than changing contract execution or compiler authority.
 
+Before starting the rewrite, discuss retiring `POST /lint_base64` and
+`POST /lint_gzip` in favor of the existing `POST /lint`. Check whether
+external clients rely on either encoding and agree on a migration path
+with affected users before deciding which HTTP routes to port.
+
 Scope and acceptance criteria:
 
 - Reuse the existing compiler-core and VM-core crates. Keep authoritative
