@@ -58,6 +58,18 @@ def f(x: int):
     assert any(error.code == "W001" for error in errors)
 
 
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
+def test_pyflakes_columns_count_characters_like_compiler_diagnostics(newline):
+    line = "    return ('雪', missing_name)"
+    source = newline.join(("@export", "def f():", line))
+
+    (warning,) = lint_code_sync(source)
+
+    assert warning.code == "W001"
+    col = line.index("missing_name")
+    assert warning.position == PositionModel(line=3, col=col, end_line=3, end_col=col)
+
+
 def test_pyflakes_syntax_warning_is_suppressed_by_structured_error():
     errors = lint_code_inline(
         """
@@ -117,6 +129,21 @@ def f():
     warnings = [error.message for error in errors if error.code == "W001"]
     assert "undefined name 'randomized'" in warnings
     assert "undefined name 'HashEvil'" in warnings
+
+
+def test_explicit_empty_whitelist_does_not_use_defaults():
+    source = _valid_vm_source()
+
+    assert lint_code_inline(source) == []
+
+    for errors in (
+        lint_code_inline(source, whitelist_patterns=[]),
+        lint_code_sync(source, whitelist=frozenset()),
+        asyncio.run(lint_code(source, whitelist=frozenset())),
+    ):
+        assert [(error.code, error.message) for error in errors] == [
+            ("W001", "undefined name 'export'")
+        ]
 
 
 def test_sync_helper_is_public_and_returns_structured_errors():

@@ -112,7 +112,9 @@ _PYFLAKES_PATTERN = re.compile(r"<string>:(\d+):(\d+):\s*(.+)")
 _PYFLAKES_UNDEFINED_NAME_PATTERN = re.compile(r"undefined name '([^']+)'")
 
 
-def _parse_pyflakes(output: str, whitelist: frozenset[str]) -> list[LintErrorModel]:
+def _parse_pyflakes(
+    output: str, whitelist: frozenset[str], *, source_lines: list[bytes] | None = None
+) -> list[LintErrorModel]:
     errors: list[LintErrorModel] = []
     for line in output.splitlines():
         line = line.strip()
@@ -123,12 +125,16 @@ def _parse_pyflakes(output: str, whitelist: frozenset[str]) -> list[LintErrorMod
             continue
         lineno, col, message = (
             int(match.group(1)),
-            int(match.group(2)),
+            int(match.group(2)) - 1,
             match.group(3),
         )
         undefined_name = _PYFLAKES_UNDEFINED_NAME_PATTERN.fullmatch(message)
         if undefined_name is not None and undefined_name.group(1) in whitelist:
             continue
+        if source_lines is not None:
+            # PyFlakes uses Python AST byte offsets. Compiler columns count
+            # Unicode characters in the source line.
+            col = len(source_lines[lineno - 1][:col].decode("utf-8", errors="ignore"))
         errors.append(
             LintErrorModel(
                 code="W001",
@@ -136,9 +142,9 @@ def _parse_pyflakes(output: str, whitelist: frozenset[str]) -> list[LintErrorMod
                 severity="warning",
                 position=PositionModel(
                     line=lineno,
-                    col=col - 1,
+                    col=col,
                     end_line=lineno,
-                    end_col=col - 1,
+                    end_col=col,
                 ),
             )
         )
@@ -201,7 +207,10 @@ def _run_pyflakes(code: str, whitelist: frozenset[str]) -> list[LintErrorModel]:
     stderr = StringIO()
     reporter = Reporter(stdout, stderr)
     pyflakes_check(code, "<string>", reporter)
-    return _parse_pyflakes(stdout.getvalue() + stderr.getvalue(), whitelist)
+    source_lines = re.split(rb"\r\n?|\n", code.encode("utf-8"))
+    return _parse_pyflakes(
+        stdout.getvalue(), whitelist, source_lines=source_lines
+    ) + _parse_pyflakes(stderr.getvalue(), whitelist)
 
 
 def _sort_errors(errors: list[LintErrorModel]) -> list[LintErrorModel]:
@@ -237,7 +246,8 @@ async def lint_code(
     mode: str | None = DEFAULT_LINT_MODE,
 ) -> list[LintErrorModel]:
     selected_mode = normalize_lint_mode(mode)
-    whitelist = whitelist or get_whitelist_patterns(mode=selected_mode)
+    if whitelist is None:
+        whitelist = get_whitelist_patterns(mode=selected_mode)
     loop = asyncio.get_running_loop()
     contract_rule_errors = await loop.run_in_executor(
         None,
@@ -258,7 +268,8 @@ def lint_code_sync(
     mode: str | None = DEFAULT_LINT_MODE,
 ) -> list[LintErrorModel]:
     selected_mode = normalize_lint_mode(mode)
-    whitelist = whitelist or get_whitelist_patterns(mode=selected_mode)
+    if whitelist is None:
+        whitelist = get_whitelist_patterns(mode=selected_mode)
     contract_rule_errors = _run_contract_rules(code, selected_mode)
     if _has_structured_syntax_error(contract_rule_errors):
         return _sort_errors(contract_rule_errors)
