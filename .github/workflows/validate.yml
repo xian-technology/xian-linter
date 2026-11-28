@@ -17,11 +17,17 @@ jobs:
         with:
           path: xian-linter
 
+      - name: Read the pinned compiler and VM revision
+        id: component
+        run: |
+          jq -er '.components["xian-contracting"].ref | select(test("^[0-9a-f]{40}$")) | "ref=" + .' \
+            xian-linter/release-manifest.json >> "$GITHUB_OUTPUT"
+
       - name: Checkout xian-contracting
         uses: actions/checkout@v7
         with:
           repository: ${{ github.repository_owner }}/xian-contracting
-          ref: main
+          ref: ${{ steps.component.outputs.ref }}
           path: xian-contracting
 
       - name: Set up Python 3.14
@@ -42,11 +48,11 @@ jobs:
 
       - name: Ruff lint
         working-directory: xian-linter
-        run: uv run ruff check .
+        run: uv run --locked ruff check .
 
       - name: Ruff format check
         working-directory: xian-linter
-        run: uv run ruff format --check .
+        run: uv run --locked ruff format --check .
 
       - name: Run tests
         working-directory: xian-linter
