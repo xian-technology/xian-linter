@@ -5,17 +5,13 @@
       "repository": "xian-technology/xian-contracting",
       "ref": "15dc52f1ce07fb223e23cc89dbb6da61fd3bb07f",
       "packages": {
-        "xian-tech-compiler-core": {
+        "xian-compiler-core": {
           "version": "0.2.2",
-          "path": "packages/xian-compiler-core/pyproject.toml"
+          "path": "packages/xian-compiler-core/Cargo.toml"
         },
-        "xian-tech-runtime-types": {
-          "version": "0.1.6",
-          "path": "packages/xian-runtime-types/pyproject.toml"
-        },
-        "xian-tech-vm-core": {
+        "xian-vm-core": {
           "version": "0.2.0",
-          "path": "packages/xian-vm-core/pyproject.toml"
+          "path": "packages/xian-vm-core/Cargo.toml"
         }
       }
     }

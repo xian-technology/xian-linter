@@ -35,6 +35,18 @@ jobs:
         with:
           python-version: "3.14"
 
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: clippy,rustfmt
+
+      - name: Validate native linter
+        working-directory: xian-linter
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets --all-features -- -D warnings
+          cargo test --locked
+
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
@@ -56,4 +68,4 @@ jobs:
 
       - name: Run tests
         working-directory: xian-linter
-        run: uv run --frozen --extra server pytest -q
+        run: uv run --locked pytest -q
