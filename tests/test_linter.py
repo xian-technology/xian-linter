@@ -3,7 +3,6 @@ import json
 import subprocess
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -202,35 +201,6 @@ def f() -> int:
     assert any(error.code == "xian.syntax.unsupported_statement.global" for error in errors)
 
 
-def test_xian_vm_v1_mode_uses_native_validator_when_available(monkeypatch):
-    calls: list[str] = []
-    monkeypatch.setitem(
-        sys.modules,
-        "xian_vm_core",
-        SimpleNamespace(validate_module_ir_json=lambda payload: calls.append(payload)),
-    )
-
-    errors = lint_code_inline(_valid_vm_source(), mode=XIAN_VM_V1_MODE)
-
-    assert not errors
-    assert calls
-
-
-def test_xian_vm_v1_mode_reports_native_validation_errors(monkeypatch):
-    def fail_validation(_: str) -> None:
-        raise RuntimeError("bad ir")
-
-    monkeypatch.setitem(
-        sys.modules,
-        "xian_vm_core",
-        SimpleNamespace(validate_module_ir_json=fail_validation),
-    )
-
-    errors = lint_code_inline(_valid_vm_source(), mode=XIAN_VM_V1_MODE)
-
-    assert any(error.code == "XVM002" and "bad ir" in error.message for error in errors)
-
-
 def test_unsupported_lint_mode_is_rejected():
     with pytest.raises(ValueError, match="Unsupported lint mode"):
         lint_code_inline(_valid_vm_source(), mode="unknown")
@@ -275,49 +245,6 @@ def test_linter_modes_match_shared_compiler_fixtures(
         )
 
     assert [error.model_dump() for error in compiler_errors] == expected
-
-
-def _compiler_limits() -> dict[str, int]:
-    import xian_compiler_core
-
-    return xian_compiler_core.compiler_version()["limits"]
-
-
-def _limit_sources() -> list[tuple[str, str]]:
-    limits = _compiler_limits()
-    return [
-        (
-            "xian.limit.source_bytes",
-            "a" * (limits["max_source_bytes"] + 1),
-        ),
-        (
-            "xian.limit.tokens",
-            "a=0\n" * ((limits["max_tokens"] // 4) + 1),
-        ),
-        (
-            "xian.limit.logical_line_tokens",
-            f"value = {'not ' * limits['max_logical_line_tokens']}True\n",
-        ),
-        (
-            "xian.limit.syntax_nodes",
-            "a=0\n" * ((limits["max_syntax_nodes"] // 3) + 1),
-        ),
-        (
-            "xian.limit.syntax_depth",
-            "@export\ndef value():\n    return " + ("not " * limits["max_syntax_depth"]) + "True\n",
-        ),
-    ]
-
-
-@pytest.mark.parametrize("mode", [None, "python", XIAN_VM_V1_MODE])
-@pytest.mark.parametrize(("expected_code", "source"), _limit_sources())
-def test_linter_modes_enforce_compiler_admission_limits(
-    mode: str | None,
-    expected_code: str,
-    source: str,
-) -> None:
-    errors = lint_code_sync(source, mode=mode)
-    assert [error.code for error in errors] == [expected_code]
 
 
 @pytest.mark.parametrize(
@@ -388,16 +315,11 @@ def test_v2_admits_round_and_reports_float():
     ]
 
 
-def test_default_reports_unavailable_native_validator(monkeypatch):
-    monkeypatch.setitem(sys.modules, "xian_vm_core", None)
-    assert [error.code for error in lint_code_inline(_valid_vm_source())] == ["XVM002"]
-
-
-def test_linter_runs_on_the_compiler_packages_alone():
-    # The linter needs xian-tech-compiler-core and xian-tech-vm-core, not xian-tech-contracting.
+def test_linter_does_not_import_compiler_or_vm_python_packages():
     script = (
         "import sys\n"
-        "sys.modules['contracting'] = None\n"
+        "for name in ('contracting', 'xian_compiler_core', 'xian_vm_core', 'pyflakes', 'fastapi'):\n"
+        "    sys.modules[name] = None\n"
         "from xian_linter import lint_code_sync\n"
         f"assert lint_code_sync({_valid_vm_source()!r}) == []\n"
         "assert [e.code for e in lint_code_sync('class Bad:\\n    pass\\n')] == "

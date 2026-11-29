@@ -1,0 +1,41 @@
+[package]
+name = "xian-linter"
+version = "0.4.4"
+edition = "2024"
+rust-version = "1.98"
+description = "Smart contract linter for the Xian blockchain"
+license = "MIT"
+repository = "https://github.com/xian-technology/xian-linter"
+publish = false
+include = [
+    "Cargo.lock", "LICENSE", "README.md", "pyproject.toml",
+    "src/**", "xian_linter/*.py",
+]
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[features]
+python = ["dep:pyo3", "pyo3/extension-module"]
+
+[dependencies]
+axum = "0.8"
+base64 = "0.22"
+flate2 = "1"
+pyo3 = { version = "0.29", optional = true, features = ["abi3-py314"] }
+regex = "1"
+ruff_linter = "=0.17.6"
+ruff_python_ast = "=0.0.23"
+ruff_source_file = "=0.0.23"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tower-http = { version = "0.6", features = ["cors"] }
+xian-compiler-core = { git = "https://github.com/xian-technology/xian-contracting.git", rev = "15dc52f1ce07fb223e23cc89dbb6da61fd3bb07f" }
+xian-vm-core = { git = "https://github.com/xian-technology/xian-contracting.git", rev = "15dc52f1ce07fb223e23cc89dbb6da61fd3bb07f", default-features = false }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
+[profile.dev]
+debug = 0

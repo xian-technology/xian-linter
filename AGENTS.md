@@ -12,7 +12,8 @@
 - Before push, review whether `xian-docs-web` needs updates and run the local validation path for this repo.
 
 ## Project Layout
-- `xian_linter/`: package code and service entrypoints
+- `src/`: native lint engine, CLI, HTTP service, and PyO3 binding
+- `xian_linter/`: Python compatibility API
 - `tests/`: package-level tests
 - `docs/`: internal architecture and backlog notes
 
@@ -21,10 +22,8 @@
 - Keep the package small and focused on linting UX and integration surfaces.
 
 ## Validation
-- Preferred setup: `uv sync --group dev`
-- Lint: `uv run ruff check .`
-- Format check: `uv run ruff format --check .`
-- Tests: `uv run pytest`
+- Rust: `cargo fmt --all --check`, `cargo clippy --locked --all-targets --all-features -- -D warnings`, and `cargo test --locked`.
+- Python: `uv sync --locked --group dev`, `uv run --locked ruff check .`, `uv run --locked ruff format --check .`, and `uv run --locked pytest -q`.
 
 ## Shared Agent Practices
 - Keep changes clean, modular, and professional. Prefer small, cohesive modules, clear naming, explicit boundaries, and tests over quick patches.

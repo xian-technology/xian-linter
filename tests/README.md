@@ -1,8 +1,6 @@
 # Tests
 
-## Purpose
-- This folder contains package-level tests for `xian-linter`.
-
-## Notes
-- Favor tests that verify wrapper behavior and integration with the authoritative lint surface.
-
+`cargo test --locked` exercises the native lint API, command and HTTP
+routes. `uv run --locked pytest -q` checks the Python compatibility package,
+compiler fixtures and release validation. Compiler fixtures are read from
+the sibling `xian-contracting` checkout.

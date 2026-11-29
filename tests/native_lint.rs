@@ -1,0 +1,87 @@
+use xian_linter::{LintMode, lint};
+
+#[test]
+fn native_api_reports_compiler_errors_and_name_warnings() {
+    let diagnostics = lint("class Bad:\n    pass\n", LintMode::default(), None);
+    assert_eq!(
+        diagnostics[0].code,
+        "xian.syntax.unsupported_statement.class_def"
+    );
+
+    let diagnostics = lint(
+        "@export\ndef f():\n    return ('雪', missing_name)\n",
+        LintMode::default(),
+        None,
+    );
+    let [warning] = diagnostics.as_slice() else {
+        panic!("expected one warning: {diagnostics:?}");
+    };
+    assert_eq!(warning.code, "W001");
+    assert_eq!(warning.message, "undefined name 'missing_name'");
+    let position = warning.position.as_ref().unwrap();
+    assert_eq!((position.line, position.col, position.end_col), (3, 17, 17));
+}
+
+#[test]
+fn every_profile_enforces_the_shared_compiler_limits() {
+    let limits = xian_compiler_core::compiler_limits();
+    let cases = [
+        (
+            "xian.limit.source_bytes",
+            "a".repeat(limits.max_source_bytes + 1),
+        ),
+        (
+            "xian.limit.tokens",
+            "a=0\n".repeat(limits.max_tokens / 4 + 1),
+        ),
+        (
+            "xian.limit.logical_line_tokens",
+            format!(
+                "value = {}True\n",
+                "not ".repeat(limits.max_logical_line_tokens)
+            ),
+        ),
+        (
+            "xian.limit.syntax_nodes",
+            "a=0\n".repeat(limits.max_syntax_nodes / 3 + 1),
+        ),
+        (
+            "xian.limit.syntax_depth",
+            format!(
+                "@export\ndef value():\n    return {}True\n",
+                "not ".repeat(limits.max_syntax_depth)
+            ),
+        ),
+    ];
+    for mode in LintMode::ALL {
+        for (code, source) in &cases {
+            let errors = lint(source, mode, None);
+            assert_eq!(
+                errors
+                    .iter()
+                    .map(|error| error.code.as_str())
+                    .collect::<Vec<_>>(),
+                [*code]
+            );
+        }
+    }
+}
+
+#[test]
+fn warnings_cover_unused_bindings_and_respect_the_exact_whitelist() {
+    let source = "import currency\n\n@export\ndef f():\n    unused = 1\n    return my_helper + my_helper_other  # noqa\n";
+    let errors = lint(source, LintMode::V2, Some(&["export", "my_helper"]));
+    let warnings: Vec<_> = errors
+        .iter()
+        .filter(|error| error.code == "W001")
+        .map(|warning| warning.message.as_str())
+        .collect();
+    assert_eq!(
+        warnings,
+        [
+            "'currency' imported but unused",
+            "local variable 'unused' is assigned to but never used",
+            "undefined name 'my_helper_other'",
+        ]
+    );
+}

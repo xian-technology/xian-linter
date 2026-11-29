@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=77.0.3", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["maturin>=1.11,<2"]
+build-backend = "maturin"
 
 [project]
 name = "xian-tech-linter"
@@ -11,23 +11,15 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Xian Network", email = "info@xian.org" }]
 requires-python = ">=3.14,<3.15"
-dependencies = [
-    "pyflakes>=3.4,<4",
-    "pydantic>=2,<3",
-    "xian-tech-compiler-core>=0.2.2,<0.3",
-    "xian-tech-vm-core>=0.2.0,<0.3",
-]
+dependencies = ["pydantic>=2,<3"]
 
 [project.optional-dependencies]
-server = [
-    "fastapi>=0.115.6,<1",
-    "uvicorn>=0.34,<1",
-]
-# Kept for callers that requested the native validator as an extra.
+# Existing install commands may still request these extras.
+server = []
 vm = []
 
 [project.scripts]
-xian-linter = "xian_linter.server:run_server"
+xian-linter = "xian_linter.__main__:main"
 
 [dependency-groups]
 dev = [
@@ -35,18 +27,19 @@ dev = [
     "ruff>=0.15.12,<0.16",
 ]
 
-[tool.uv.sources]
-xian-tech-compiler-core = { path = "../xian-contracting/packages/xian-compiler-core" }
-xian-tech-vm-core = { path = "../xian-contracting/packages/xian-vm-core" }
-
-[tool.setuptools.packages.find]
-where = ["."]
-exclude = ["scripts*", "tests*"]
+[tool.maturin]
+module-name = "xian_linter._native"
+bindings = "pyo3"
+features = ["python"]
+locked = true
+exclude = [
+    ".venv/**", ".pytest_cache/**", ".ruff_cache/**", ".metrics/**",
+    "dist/**", "graphify-out/**", "target/**",
+]
 
 [tool.ruff]
 line-length = 100
 target-version = "py314"
-exclude = ["contract.py", "contract.py.b64", "contract.py.gz"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
