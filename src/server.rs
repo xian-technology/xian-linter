@@ -1,6 +1,6 @@
 //! HTTP transport for the native linter.
 
-use std::{env, io::Read, sync::LazyLock};
+use std::{env, io::Read};
 
 use axum::{
     Json, Router,
@@ -12,7 +12,6 @@ use axum::{
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use flate2::bufread::GzDecoder;
-use regex::Regex;
 use serde::Deserialize;
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use xian_compiler_core::CompilerDiagnostic;
@@ -21,9 +20,6 @@ use crate::{Diagnostic, LintMode, LintResponse, lint};
 
 const LIMIT: usize = 1_000_000;
 const MAX_GZIP_RATIO: usize = 100;
-const LOCAL_ORIGIN: &str = r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$";
-static LOCAL_ORIGIN_REGEX: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(LOCAL_ORIGIN).expect("valid loopback origin regex"));
 
 #[derive(Clone, Copy)]
 enum Encoding {
@@ -153,6 +149,22 @@ fn lint_body(
     ))
 }
 
+fn is_local_origin(origin: &str) -> bool {
+    let Some((scheme, authority)) = origin.split_once("://") else {
+        return false;
+    };
+    matches!(scheme, "http" | "https")
+        && matches!(origin_host(authority), "localhost" | "127.0.0.1" | "[::1]")
+}
+
+fn origin_host(authority: &str) -> &str {
+    // Strip a numeric port while leaving the colons in a bare IPv6 host intact.
+    authority
+        .rsplit_once(':')
+        .filter(|(_, port)| !port.is_empty() && port.bytes().all(|byte| byte.is_ascii_digit()))
+        .map_or(authority, |(host, _)| host)
+}
+
 fn origin_policy(
     origins: Option<&str>,
 ) -> Result<AllowOrigin, axum::http::header::InvalidHeaderValue> {
@@ -171,9 +183,7 @@ fn origin_policy(
         });
     }
     Ok(AllowOrigin::predicate(|origin, _| {
-        origin
-            .to_str()
-            .is_ok_and(|origin| LOCAL_ORIGIN_REGEX.is_match(origin))
+        origin.to_str().is_ok_and(is_local_origin)
     }))
 }
 
