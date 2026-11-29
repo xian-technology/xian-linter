@@ -31,9 +31,9 @@ const XIAN_BUILTINS: &[&str] = &[
     "hashlib",
     "indexed",
     "importlib",
+    "matrict",
     "now",
     "random",
-    "zk",
 ];
 const V2_BUILTINS: &[&str] = &["sqrt", "quantize", "mul_div_floor", "mul_div_ceil"];
 

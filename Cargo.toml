@@ -1,6 +1,6 @@
 [package]
 name = "xian-linter"
-version = "0.4.4"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.98"
 description = "Smart contract linter for the Xian blockchain"
@@ -30,8 +30,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
 tower-http = { version = "0.6", features = ["cors"] }
-xian-compiler-core = { git = "https://github.com/xian-technology/xian-contracting.git", rev = "15dc52f1ce07fb223e23cc89dbb6da61fd3bb07f" }
-xian-vm-core = { git = "https://github.com/xian-technology/xian-contracting.git", rev = "15dc52f1ce07fb223e23cc89dbb6da61fd3bb07f", default-features = false }
+xian-compiler-core = { git = "https://github.com/xian-technology/xian-contracting.git", rev = "1944732fbf0d78b4c81b2f779b77b35815467e9b" }
+xian-vm-core = { git = "https://github.com/xian-technology/xian-contracting.git", rev = "1944732fbf0d78b4c81b2f779b77b35815467e9b", default-features = false }
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

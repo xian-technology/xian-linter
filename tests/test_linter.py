@@ -95,15 +95,17 @@ def change it(test: str):
     assert not any(error.code == "W001" for error in errors)
 
 
-def test_runtime_zk_name_is_whitelisted():
+def test_native_private_pool_builtin_and_retired_verifier_names():
     errors = lint_code_inline(
         """
 @export
-def verify(vk_id: str, proof_hex: str, public_inputs: list):
-    return zk.verify_groth16(vk_id, proof_hex, public_inputs)
+def check(record: str):
+    return matrict.verify("deposit", record)
 """
     )
     assert not any(error.code == "W001" for error in errors)
+    retired = lint_code_inline("@export\ndef check():\n    return zk.is_available()")
+    assert any(error.code == "W001" and "zk" in error.message for error in retired)
 
 
 def test_log_event_indexed_name_is_whitelisted():
