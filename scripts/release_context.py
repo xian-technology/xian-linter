@@ -22,12 +22,27 @@ SEMVER_RE = re.compile(rf"^{SEMVER_PATTERN}$")
 TAG_RE = re.compile(rf"^v({SEMVER_PATTERN})$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
-POLICY = {
-    "component": "xian-contracting",
-    "repository": "xian-technology/xian-contracting",
-    "component_packages": {
-        "xian-compiler-core": "packages/xian-compiler-core/Cargo.toml",
-        "xian-vm-core": "packages/xian-vm-core/Cargo.toml",
+POLICIES = {
+    "xian-tech-py": {
+        "import_package": "xian_py",
+        "native": False,
+        "component": "xian-contracting",
+        "repository": "xian-technology/xian-contracting",
+        "component_packages": {
+            "xian-tech-accounts": "packages/xian-accounts/pyproject.toml",
+            "xian-tech-compiler-core": "packages/xian-compiler-core/pyproject.toml",
+            "xian-tech-runtime-types": "packages/xian-runtime-types/pyproject.toml",
+        },
+    },
+    "xian-tech-linter": {
+        "import_package": "xian_linter",
+        "native": True,
+        "component": "xian-contracting",
+        "repository": "xian-technology/xian-contracting",
+        "component_packages": {
+            "xian-compiler-core": "packages/xian-compiler-core/Cargo.toml",
+            "xian-vm-core": "packages/xian-vm-core/Cargo.toml",
+        },
     },
 }
 
@@ -52,28 +67,36 @@ def exact_keys(value: Any, expected: set[str], label: str) -> None:
         fail(f"{label} keys must be exactly {sorted(expected)}; got {sorted(actual)}")
 
 
+def policy_for_root(root: Path) -> dict[str, Any]:
+    project = read_toml(root / "pyproject.toml")["project"]
+    policy = POLICIES.get(project["name"])
+    if policy is None:
+        fail(f"unsupported release repository: {project['name']}")
+    return policy
+
+
 def load_manifest(root: Path) -> dict[str, Any]:
     return read_json(root / "release-manifest.json")
 
 
-def validate_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
+def validate_manifest(manifest: dict[str, Any], policy: dict[str, Any]) -> dict[str, Any]:
     exact_keys(manifest, {"schema_version", "components"}, "release manifest")
     if manifest["schema_version"] != 1:
         fail("release manifest schema_version must be 1")
 
-    component_name = POLICY["component"]
+    component_name = policy["component"]
     exact_keys(manifest["components"], {component_name}, "release manifest components")
     component = manifest["components"][component_name]
     exact_keys(component, {"repository", "ref", "packages"}, component_name)
-    if component["repository"] != POLICY["repository"]:
+    if component["repository"] != policy["repository"]:
         fail(
-            f"{component_name} repository must be {POLICY['repository']}; "
+            f"{component_name} repository must be {policy['repository']}; "
             f"got {component['repository']}"
         )
     if not SHA_RE.fullmatch(component["ref"]):
         fail(f"{component_name} ref must be a lowercase 40-character commit SHA")
 
-    expected_packages = POLICY["component_packages"]
+    expected_packages = policy["component_packages"]
     exact_keys(component["packages"], set(expected_packages), f"{component_name} packages")
     for name, expected_path in expected_packages.items():
         package = component["packages"][name]
@@ -111,7 +134,12 @@ def lock_packages(root: Path) -> dict[str, dict[str, Any]]:
     return result
 
 
-def verify_component_lock(root: Path, component: dict[str, Any]) -> None:
+def component_source_path(component_name: str, package_path: str) -> str:
+    package_root = Path(package_path).parent
+    return (Path("..") / component_name / package_root).as_posix().removesuffix("/.")
+
+
+def verify_cargo_component_lock(root: Path, component: dict[str, Any]) -> None:
     dependencies = read_toml(root / "Cargo.toml")["dependencies"]
     packages = read_toml(root / "Cargo.lock")["package"]
     url = f"https://github.com/{component['repository']}.git"
@@ -128,10 +156,26 @@ def verify_component_lock(root: Path, component: dict[str, Any]) -> None:
             fail(f"Cargo.lock has {name} {locked[0]['version']}; expected {package['version']}")
 
 
-def verify_self_versions(root: Path, version: str) -> None:
-    project = read_toml(root / "pyproject.toml")["project"]
-    if project["version"] != version:
-        fail(f"pyproject.toml has version {project['version']}; expected {version}")
+def verify_component_lock(root: Path, policy: dict[str, Any], component: dict[str, Any]) -> None:
+    if policy["native"]:
+        verify_cargo_component_lock(root, component)
+        return
+    locked_packages = lock_packages(root)
+    for name, package in component["packages"].items():
+        locked = locked_packages.get(name)
+        if locked is None:
+            fail(f"uv.lock is missing component package {name}")
+        expected_version = python_dist_version(package["version"])
+        if locked["version"] != expected_version:
+            fail(f"uv.lock has {name} {locked['version']}; expected {expected_version}")
+        source = locked.get("source", {})
+        actual_source = source.get("editable") or source.get("directory")
+        expected_source = component_source_path(policy["component"], package["path"])
+        if actual_source != expected_source:
+            fail(f"uv.lock source for {name} is {actual_source}; expected {expected_source}")
+
+
+def verify_cargo_self_version(root: Path, version: str) -> None:
     cargo = read_toml(root / "Cargo.toml")["package"]
     packages = read_toml(root / "Cargo.lock")["package"]
     if cargo["version"] != version or not any(
@@ -139,6 +183,14 @@ def verify_self_versions(root: Path, version: str) -> None:
         for entry in packages
     ):
         fail(f"Cargo.toml and Cargo.lock must both declare {cargo['name']} {version}")
+
+
+def verify_self_versions(root: Path, version: str) -> None:
+    project = read_toml(root / "pyproject.toml")["project"]
+    if project["version"] != version:
+        fail(f"pyproject.toml has version {project['version']}; expected {version}")
+    if POLICIES[project["name"]]["native"]:
+        verify_cargo_self_version(root, version)
     locked = lock_packages(root).get(project["name"])
     if locked is None:
         fail(f"uv.lock is missing self package {project['name']}")
@@ -180,10 +232,11 @@ def resolve_release_context(
 ) -> dict[str, Any]:
     if ref_type != "tag":
         fail(f"release workflow must be triggered by a tag; got ref type {ref_type}")
-    component = validate_manifest(load_manifest(root))
+    policy = policy_for_root(root)
+    component = validate_manifest(load_manifest(root), policy)
     version = release_version_from_tag(tag)
     verify_self_versions(root, version)
-    verify_component_lock(root, component)
+    verify_component_lock(root, policy, component)
 
     head = git(root, "rev-parse", "HEAD")
     tag_commit = git(root, "rev-parse", f"refs/tags/{tag}^{{commit}}")
@@ -191,7 +244,7 @@ def resolve_release_context(
     if head != tag_commit or head != trigger_commit:
         fail(f"release source mismatch: HEAD={head}, tag={tag_commit}, trigger={trigger_commit}")
     assert_clean_checkout(root, "release source")
-    return {"component": component, "source_sha": head, "version": version}
+    return {"component": component, "policy": policy, "source_sha": head, "version": version}
 
 
 def verify_pinned_checkout(
@@ -201,24 +254,26 @@ def verify_pinned_checkout(
     expected_source_sha: str,
     tag: str,
 ) -> None:
-    component = validate_manifest(load_manifest(root))
+    policy = policy_for_root(root)
+    component = validate_manifest(load_manifest(root), policy)
     version = release_version_from_tag(tag)
     source_head = git(root, "rev-parse", "HEAD")
     if source_head != expected_source_sha or not SHA_RE.fullmatch(expected_source_sha):
         fail(f"release source HEAD is {source_head}; expected {expected_source_sha}")
     assert_clean_checkout(root, "release source")
     verify_self_versions(root, version)
-    verify_component_lock(root, component)
+    verify_component_lock(root, policy, component)
 
     component_head = git(component_checkout, "rev-parse", "HEAD")
     if component_head != component["ref"]:
-        fail(f"{POLICY['component']} HEAD is {component_head}; expected {component['ref']}")
-    assert_clean_checkout(component_checkout, POLICY["component"])
+        fail(f"{policy['component']} HEAD is {component_head}; expected {component['ref']}")
+    assert_clean_checkout(component_checkout, policy["component"])
+    section = "package" if policy["native"] else "project"
     for name, package in component["packages"].items():
-        project = read_toml(component_checkout / package["path"])["package"]
+        project = read_toml(component_checkout / package["path"])[section]
         if project["name"] != name or project["version"] != package["version"]:
             fail(
-                f"{POLICY['component']}/{package['path']} is "
+                f"{policy['component']}/{package['path']} is "
                 f"{project['name']}@{project['version']}; expected {name}@{package['version']}"
             )
 
@@ -251,6 +306,25 @@ def distribution_metadata(artifact: Path) -> dict[str, str]:
     return {"name": parsed["Name"], "version": parsed["Version"]}
 
 
+def verify_wheel(wheel: Path, policy: dict[str, Any]) -> None:
+    with zipfile.ZipFile(wheel) as archive:
+        names = archive.namelist()
+    import_package = policy["import_package"]
+    top_levels = {name.split("/", 1)[0] for name in names if "/" in name}
+    unexpected = {
+        name for name in top_levels if name != import_package and not name.endswith(".dist-info")
+    }
+    if unexpected:
+        fail(f"{wheel.name} contains unexpected top-level packages: {sorted(unexpected)}")
+    if import_package not in top_levels:
+        fail(f"{wheel.name} is missing the {import_package} package")
+    if policy["native"] and not any(
+        name.startswith(f"{import_package}/_native.") and name.endswith((".so", ".pyd"))
+        for name in names
+    ):
+        fail(f"{wheel.name} is missing the Rust extension")
+
+
 def verify_artifacts(root: Path, artifact_directory: Path, tag: str) -> None:
     project = read_toml(root / "pyproject.toml")["project"]
     expected_version = python_dist_version(release_version_from_tag(tag))
@@ -261,8 +335,11 @@ def verify_artifacts(root: Path, artifact_directory: Path, tag: str) -> None:
     )
     wheels = [path for path in artifacts if path.suffix == ".whl"]
     sdists = [path for path in artifacts if path.name.endswith(".tar.gz")]
+    policy = POLICIES[project["name"]]
     if not wheels or len(sdists) != 1 or len(artifacts) != len(wheels) + 1:
         fail(f"expected wheels and exactly one sdist; found {[path.name for path in artifacts]}")
+    if not policy["native"] and len(wheels) != 1:
+        fail(f"expected one wheel for {project['name']}; found {[path.name for path in wheels]}")
     for artifact in artifacts:
         metadata = distribution_metadata(artifact)
         if metadata != {"name": project["name"], "version": expected_version}:
@@ -270,19 +347,7 @@ def verify_artifacts(root: Path, artifact_directory: Path, tag: str) -> None:
                 f"{artifact.name} has metadata {metadata}; expected {project['name']} {expected_version}"
             )
     for wheel in wheels:
-        with zipfile.ZipFile(wheel) as archive:
-            names = archive.namelist()
-        top_levels = {name.split("/", 1)[0] for name in names if "/" in name}
-        unexpected = {
-            name for name in top_levels if name != "xian_linter" and not name.endswith(".dist-info")
-        }
-        if unexpected:
-            fail(f"{wheel.name} contains unexpected top-level packages: {sorted(unexpected)}")
-        if not any(
-            name.startswith("xian_linter/_native.") and name.endswith((".so", ".pyd"))
-            for name in names
-        ):
-            fail(f"{wheel.name} is missing the Rust extension")
+        verify_wheel(wheel, policy)
 
 
 def required_env(name: str) -> str:
@@ -293,7 +358,7 @@ def required_env(name: str) -> str:
 
 
 def write_github_outputs(path: Path, context: dict[str, Any]) -> None:
-    prefix = POLICY["component"].replace("-", "_")
+    prefix = context["policy"]["component"].replace("-", "_")
     component = context["component"]
     with path.open("a") as output:
         output.write(f"source_sha={context['source_sha']}\n")
@@ -306,8 +371,9 @@ def main() -> None:
     command = sys.argv[1] if len(sys.argv) > 1 else ""
     root = Path.cwd()
     if command == "validate-manifest":
-        component = validate_manifest(load_manifest(root))
-        verify_component_lock(root, component)
+        policy = policy_for_root(root)
+        component = validate_manifest(load_manifest(root), policy)
+        verify_component_lock(root, policy, component)
     elif command == "resolve":
         context = resolve_release_context(
             root,
