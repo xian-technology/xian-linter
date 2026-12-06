@@ -3414,7 +3414,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 [[package]]
 name = "xian-compiler-core"
 version = "0.3.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=17d7c6010404289b9abb6947ed957aa5b10b41c5#17d7c6010404289b9abb6947ed957aa5b10b41c5"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=9fcf261953493127b65ddf34339c046208bd93ee#9fcf261953493127b65ddf34339c046208bd93ee"
 dependencies = [
  "rustpython-ast",
  "rustpython-parser",
@@ -3427,7 +3427,7 @@ dependencies = [
 [[package]]
 name = "xian-fastpath-core"
 version = "0.2.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=17d7c6010404289b9abb6947ed957aa5b10b41c5#17d7c6010404289b9abb6947ed957aa5b10b41c5"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=9fcf261953493127b65ddf34339c046208bd93ee#9fcf261953493127b65ddf34339c046208bd93ee"
 dependencies = [
  "ed25519-dalek",
  "hex",
@@ -3457,7 +3457,7 @@ dependencies = [
 [[package]]
 name = "xian-matrict"
 version = "0.1.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=17d7c6010404289b9abb6947ed957aa5b10b41c5#17d7c6010404289b9abb6947ed957aa5b10b41c5"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=9fcf261953493127b65ddf34339c046208bd93ee#9fcf261953493127b65ddf34339c046208bd93ee"
 dependencies = [
  "base64",
  "cc",
@@ -3469,12 +3469,12 @@ dependencies = [
 [[package]]
 name = "xian-numeric"
 version = "0.1.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=17d7c6010404289b9abb6947ed957aa5b10b41c5#17d7c6010404289b9abb6947ed957aa5b10b41c5"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=9fcf261953493127b65ddf34339c046208bd93ee#9fcf261953493127b65ddf34339c046208bd93ee"
 
 [[package]]
 name = "xian-vm-core"
 version = "0.3.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=17d7c6010404289b9abb6947ed957aa5b10b41c5#17d7c6010404289b9abb6947ed957aa5b10b41c5"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=9fcf261953493127b65ddf34339c046208bd93ee#9fcf261953493127b65ddf34339c046208bd93ee"
 dependencies = [
  "base64",
  "chrono",
