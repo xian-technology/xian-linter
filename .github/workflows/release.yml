@@ -81,6 +81,10 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: python ./scripts/release_context.py verify-component
 
+      - name: Audit locked Python dependencies
+        working-directory: xian-linter
+        run: uvx --from uv==0.13.10 uv audit --frozen
+
       - name: Sync locked validation environment
         working-directory: xian-linter
         run: uv sync --frozen --group dev
@@ -92,6 +96,12 @@ jobs:
       - name: Ruff format check
         working-directory: xian-linter
         run: uv run ruff format --check .
+
+      - name: Audit locked Rust dependencies
+        working-directory: xian-linter
+        run: |
+          cargo install cargo-audit --version 0.23.0 --locked
+          cargo audit --deny unsound --deny yanked
 
       - name: Run tests
         working-directory: xian-linter
