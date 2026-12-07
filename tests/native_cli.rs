@@ -53,6 +53,27 @@ fn help_version_and_invalid_usage_have_distinct_exit_status() {
     assert!(String::from_utf8_lossy(&result.stderr).contains("Unsupported lint mode"));
 }
 
+#[cfg(unix)]
+#[test]
+fn check_handles_native_paths_that_are_not_utf8() {
+    use std::{ffi::OsStr, fs::File, os::unix::ffi::OsStrExt, path::Path};
+
+    let executable = Path::new(env!("CARGO_BIN_EXE_xian-linter"));
+    let path = executable.join(OsStr::from_bytes(b"contract-\xff.py"));
+    let read_error = File::open(&path).unwrap_err();
+    let result = Command::new(executable)
+        .arg("check")
+        .arg(path)
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(2), "{result:?}");
+    assert!(result.stdout.is_empty());
+    assert_eq!(
+        String::from_utf8_lossy(&result.stderr).trim_end(),
+        format!("xian-linter: {read_error}")
+    );
+}
+
 #[test]
 fn bare_command_listens_on_loopback_and_serves_http() {
     use std::{

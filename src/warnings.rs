@@ -14,6 +14,7 @@ use crate::{Diagnostic, LintMode, Position};
 
 const XIAN_BUILTINS: &[&str] = &[
     "Any",
+    "Contract",
     "ForeignHash",
     "ForeignVariable",
     "Hash",

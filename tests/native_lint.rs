@@ -23,6 +23,18 @@ fn native_api_reports_compiler_errors_and_name_warnings() {
 }
 
 #[test]
+fn contract_helper_is_a_default_builtin() {
+    let source = "@export\ndef info():\n    return Contract.get_info('currency')\n";
+    for mode in LintMode::ALL {
+        assert!(lint(source, mode, None).is_empty(), "{mode:?}");
+    }
+
+    let warnings = lint(source, LintMode::V2, Some(&["export"]));
+    assert_eq!(warnings.len(), 1);
+    assert_eq!(warnings[0].message, "undefined name 'Contract'");
+}
+
+#[test]
 fn every_profile_enforces_the_shared_compiler_limits() {
     let limits = xian_compiler_core::compiler_limits();
     let cases = [

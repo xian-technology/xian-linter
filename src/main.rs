@@ -1,8 +1,8 @@
 use std::{
     env,
+    ffi::{OsStr, OsString},
     fs::File,
     io::{self, Read},
-    path::Path,
     process::ExitCode,
 };
 
@@ -11,7 +11,7 @@ use xian_linter::{LintMode, LintResponse, lint, server};
 const USAGE: &str = "Usage: xian-linter [serve | check [FILE|-] [--mode PROFILE]]";
 
 fn main() -> ExitCode {
-    match run(env::args().skip(1).collect::<Vec<_>>().as_slice()) {
+    match run(&env::args_os().skip(1).collect::<Vec<_>>()) {
         Ok(status) => status,
         Err(error) => {
             eprintln!("xian-linter: {error}");
@@ -22,19 +22,17 @@ fn main() -> ExitCode {
 
 type CliResult = Result<ExitCode, CliError>;
 
-fn run(args: &[String]) -> CliResult {
-    match args.first().map(String::as_str) {
-        None => server::run().map(|()| ExitCode::SUCCESS),
+fn run(args: &[OsString]) -> CliResult {
+    match args.first().and_then(|arg| arg.to_str()) {
+        None if args.is_empty() => server::run().map(|()| ExitCode::SUCCESS),
         Some("serve") if args.len() == 1 => server::run().map(|()| ExitCode::SUCCESS),
         Some("--help" | "-h") | Some("check")
-            if args
-                .iter()
-                .any(|arg| matches!(arg.as_str(), "--help" | "-h")) =>
+            if args.iter().any(|arg| arg == "--help" || arg == "-h") =>
         {
             println!("{USAGE}");
             Ok(ExitCode::SUCCESS)
         }
-        Some("check") => check(args[1..].iter().map(String::as_str)),
+        Some("check") => check(args[1..].iter().map(OsString::as_os_str)),
         Some("--version" | "-V") if args.len() == 1 => {
             println!("xian-linter {}", env!("CARGO_PKG_VERSION"));
             Ok(ExitCode::SUCCESS)
@@ -43,7 +41,7 @@ fn run(args: &[String]) -> CliResult {
     }
 }
 
-fn check<'a>(args: impl Iterator<Item = &'a str>) -> CliResult {
+fn check<'a>(args: impl Iterator<Item = &'a OsStr>) -> CliResult {
     let (path, mode) = check_options(args)?;
     let source = read_source(path)?;
     let response = LintResponse::from(lint(&source, mode, None));
@@ -58,30 +56,36 @@ fn check<'a>(args: impl Iterator<Item = &'a str>) -> CliResult {
 type CliError = Box<dyn std::error::Error + Send + Sync>;
 
 fn check_options<'a>(
-    mut args: impl Iterator<Item = &'a str>,
-) -> Result<(&'a str, LintMode), CliError> {
+    mut args: impl Iterator<Item = &'a OsStr>,
+) -> Result<(&'a OsStr, LintMode), CliError> {
     let mut path = None;
     let mut mode = None;
     while let Some(arg) = args.next() {
-        match arg {
-            "--mode" if mode.is_none() => mode = Some(args.next().ok_or(USAGE)?.parse()?),
+        match arg.to_str() {
+            Some("--mode") if mode.is_none() => {
+                let value = args.next().and_then(OsStr::to_str).ok_or(USAGE)?;
+                mode = Some(value.parse()?);
+            }
             _ if path.is_none() && is_input_path(arg) => path = Some(arg),
             _ => return Err(USAGE.into()),
         }
     }
-    Ok((path.unwrap_or("-"), mode.unwrap_or_default()))
+    Ok((
+        path.unwrap_or_else(|| OsStr::new("-")),
+        mode.unwrap_or_default(),
+    ))
 }
 
-fn is_input_path(arg: &str) -> bool {
-    arg == "-" || !arg.starts_with('-')
+fn is_input_path(arg: &OsStr) -> bool {
+    arg == "-" || !arg.as_encoded_bytes().starts_with(b"-")
 }
 
-fn read_source(path: &str) -> io::Result<String> {
+fn read_source(path: &OsStr) -> io::Result<String> {
     // Read one byte past the compiler's limit so lint still reports its own diagnostic.
     let reader: Box<dyn Read> = if path == "-" {
         Box::new(io::stdin().lock())
     } else {
-        Box::new(File::open(Path::new(path))?)
+        Box::new(File::open(path)?)
     };
     let mut bytes = Vec::new();
     reader
