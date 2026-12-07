@@ -11,7 +11,7 @@ use axum::{
     routing::post,
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use flate2::bufread::GzDecoder;
+use flate2::bufread::MultiGzDecoder;
 use serde::Deserialize;
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use xian_compiler_core::CompilerDiagnostic;
@@ -71,16 +71,13 @@ fn bad_request(message: &str) -> BadRequest {
 }
 
 fn decode_gzip(body: &[u8]) -> Result<Vec<u8>, BadRequest> {
-    let mut decompressor = GzDecoder::new(body).take(LIMIT as u64 + 1);
+    let mut decompressor = MultiGzDecoder::new(body).take(LIMIT as u64 + 1);
     let mut output = Vec::new();
     decompressor
         .read_to_end(&mut output)
         .map_err(|_| bad_request("Invalid gzip data"))?;
     if output.len() > LIMIT {
         return Err(bad_request("Code size too large"));
-    }
-    if !decompressor.get_ref().get_ref().is_empty() {
-        return Err(bad_request("Invalid gzip data"));
     }
     if output.len() > body.len() * MAX_GZIP_RATIO {
         return Err(bad_request("Gzip compression ratio too high"));

@@ -58,6 +58,16 @@ async fn all_transports_return_the_same_json() {
 }
 
 #[tokio::test]
+async fn gzip_lints_source_across_members() {
+    let app = router(None).unwrap();
+    let body = [gzip(b"@export\ndef f():\n"), gzip(b"    return 1\n")].concat();
+    assert_eq!(
+        post(app, "/lint_gzip", body).await,
+        (StatusCode::OK, json!({"success": true, "errors": []}))
+    );
+}
+
+#[tokio::test]
 async fn base64_accepts_wrapped_source_but_reports_corrupted_encoding() {
     let app = router(None).unwrap();
     let encoded = STANDARD.encode(VALID);
