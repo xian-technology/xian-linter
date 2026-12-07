@@ -1,4 +1,4 @@
-use std::{path::Path, sync::LazyLock};
+use std::{collections::HashSet, path::Path, sync::LazyLock};
 
 use ruff_linter::{
     Locator, RuleSelector,
@@ -8,35 +8,24 @@ use ruff_linter::{
 };
 use ruff_python_ast::{PySourceType, PythonVersion};
 use ruff_source_file::PositionEncoding;
-use xian_compiler_core::DiagnosticSeverity;
+use xian_compiler_core::{DiagnosticSeverity, HOST_BINDINGS};
 
 use crate::{Diagnostic, LintMode, Position};
 
-const XIAN_BUILTINS: &[&str] = &[
-    "Any",
-    "Contract",
-    "ForeignHash",
-    "ForeignVariable",
-    "Hash",
-    "LogEvent",
-    "Variable",
-    "block_hash",
-    "block_num",
-    "chain_id",
-    "construct",
-    "crypto",
-    "ctx",
-    "datetime",
-    "decimal",
-    "export",
-    "hashlib",
-    "indexed",
-    "importlib",
-    "matrict",
-    "now",
-    "random",
-];
 const V2_BUILTINS: &[&str] = &["sqrt", "quantize", "mul_div_floor", "mul_div_ceil"];
+
+static XIAN_BUILTINS: LazyLock<HashSet<&str>> = LazyLock::new(|| {
+    HOST_BINDINGS
+        .iter()
+        .map(|host| {
+            host.binding
+                .split_once('.')
+                .map_or(host.binding, |(root, _)| root)
+        })
+        .filter(|root| !root.starts_with('_'))
+        .chain(["construct", "export"])
+        .collect()
+});
 
 static SETTINGS: LazyLock<LinterSettings> = LazyLock::new(|| {
     let selector: RuleSelector = "F".parse().expect("Ruff's PyFlakes rule selector");
@@ -45,7 +34,7 @@ static SETTINGS: LazyLock<LinterSettings> = LazyLock::new(|| {
 });
 
 fn default_builtin(mode: LintMode, name: &str) -> bool {
-    XIAN_BUILTINS.contains(&name) || (mode == LintMode::V2 && V2_BUILTINS.contains(&name))
+    XIAN_BUILTINS.contains(name) || (mode == LintMode::V2 && V2_BUILTINS.contains(&name))
 }
 
 fn warning_message(code: &str, message: &str, name: &str) -> String {

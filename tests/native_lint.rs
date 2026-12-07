@@ -35,6 +35,18 @@ fn contract_helper_is_a_default_builtin() {
 }
 
 #[test]
+fn numeric_helpers_are_default_builtins_only_in_v2() {
+    let source = "@export\ndef f():\n    return sqrt(4)\n";
+    assert!(lint(source, LintMode::V2, None).is_empty());
+
+    for mode in [LintMode::V1, LintMode::Python] {
+        assert!(lint(source, mode, None).iter().any(|diagnostic| {
+            diagnostic.code == "W001" && diagnostic.message == "undefined name 'sqrt'"
+        }));
+    }
+}
+
+#[test]
 fn every_profile_enforces_the_shared_compiler_limits() {
     let limits = xian_compiler_core::compiler_limits();
     let cases = [

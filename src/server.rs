@@ -92,7 +92,7 @@ fn decode_base64(body: &[u8]) -> Result<Vec<u8>, base64::DecodeError> {
     let input: Vec<_> = body
         .iter()
         .copied()
-        .filter(|byte| byte.is_ascii_alphanumeric() || b"+/=".contains(byte))
+        .filter(|byte| !byte.is_ascii_whitespace())
         .collect();
     STANDARD.decode(input)
 }

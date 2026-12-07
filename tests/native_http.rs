@@ -58,6 +58,33 @@ async fn all_transports_return_the_same_json() {
 }
 
 #[tokio::test]
+async fn base64_accepts_wrapped_source_but_reports_corrupted_encoding() {
+    let app = router(None).unwrap();
+    let encoded = STANDARD.encode(VALID);
+    let (prefix, suffix) = encoded.split_at(8);
+    let (status, success) = post(
+        app.clone(),
+        "/lint_base64",
+        format!("{prefix}\r\n{suffix}\n"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(success, json!({"success": true, "errors": []}));
+
+    for misplaced in ["!", "é"] {
+        let (status, report) = post(
+            app.clone(),
+            "/lint_base64",
+            format!("{prefix}{misplaced}{suffix}"),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(report["success"], false);
+        assert_eq!(report["errors"][0]["code"], "E000");
+    }
+}
+
+#[tokio::test]
 async fn limits_and_invalid_transports_return_structured_errors() {
     let app = router(None).unwrap();
     let cases = [
