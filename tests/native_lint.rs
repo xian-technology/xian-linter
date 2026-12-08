@@ -23,6 +23,18 @@ fn native_api_reports_compiler_errors_and_name_warnings() {
 }
 
 #[test]
+fn compiler_diagnostics_point_into_the_submitted_text() {
+    let source = "@export\ndef ping():\n    return 1\n\n# Keep this note.\n\n\n@export\ndef ping():\n    return 2\n";
+    let diagnostics = lint(source, LintMode::V2, None);
+    let diagnostic = diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic.code == "xian.ir.lowering_error")
+        .expect("the duplicate definition should be rejected");
+    let position = diagnostic.position.as_ref().expect("diagnostic position");
+    assert_eq!((position.line, position.col, position.end_line), (9, 0, 10));
+}
+
+#[test]
 fn contract_helper_is_a_default_builtin() {
     let source = "@export\ndef info():\n    return Contract.get_info('currency')\n";
     for mode in LintMode::ALL {

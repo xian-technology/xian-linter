@@ -30,8 +30,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
 tower-http = { version = "0.6", features = ["cors"] }
-xian-compiler-core = { git = "https://github.com/xian-technology/xian-contracting.git", rev = "e5e525b21dfbee031be70b79f6eb41de6f943b9f" }
-xian-vm-core = { git = "https://github.com/xian-technology/xian-contracting.git", rev = "e5e525b21dfbee031be70b79f6eb41de6f943b9f", default-features = false }
+xian-compiler-core = { git = "https://github.com/xian-technology/xian-contracting.git", rev = "f1dcd8e47d836757ca2922965ead9691b008dead" }
+xian-vm-core = { git = "https://github.com/xian-technology/xian-contracting.git", rev = "f1dcd8e47d836757ca2922965ead9691b008dead", default-features = false }
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
