@@ -3414,24 +3414,31 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 [[package]]
 name = "xian-compiler-core"
 version = "0.3.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=9fcf261953493127b65ddf34339c046208bd93ee#9fcf261953493127b65ddf34339c046208bd93ee"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=e5e525b21dfbee031be70b79f6eb41de6f943b9f#e5e525b21dfbee031be70b79f6eb41de6f943b9f"
 dependencies = [
  "rustpython-ast",
  "rustpython-parser",
  "serde",
  "serde_json",
  "sha2",
+ "xian-contract-abi",
  "xian-numeric",
 ]
 
 [[package]]
+name = "xian-contract-abi"
+version = "0.1.0"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=e5e525b21dfbee031be70b79f6eb41de6f943b9f#e5e525b21dfbee031be70b79f6eb41de6f943b9f"
+
+[[package]]
 name = "xian-fastpath-core"
 version = "0.2.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=9fcf261953493127b65ddf34339c046208bd93ee#9fcf261953493127b65ddf34339c046208bd93ee"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=e5e525b21dfbee031be70b79f6eb41de6f943b9f#e5e525b21dfbee031be70b79f6eb41de6f943b9f"
 dependencies = [
  "ed25519-dalek",
  "hex",
  "serde_json",
+ "xian-contract-abi",
 ]
 
 [[package]]
@@ -3457,7 +3464,7 @@ dependencies = [
 [[package]]
 name = "xian-matrict"
 version = "0.1.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=9fcf261953493127b65ddf34339c046208bd93ee#9fcf261953493127b65ddf34339c046208bd93ee"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=e5e525b21dfbee031be70b79f6eb41de6f943b9f#e5e525b21dfbee031be70b79f6eb41de6f943b9f"
 dependencies = [
  "base64",
  "cc",
@@ -3469,12 +3476,12 @@ dependencies = [
 [[package]]
 name = "xian-numeric"
 version = "0.1.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=9fcf261953493127b65ddf34339c046208bd93ee#9fcf261953493127b65ddf34339c046208bd93ee"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=e5e525b21dfbee031be70b79f6eb41de6f943b9f#e5e525b21dfbee031be70b79f6eb41de6f943b9f"
 
 [[package]]
 name = "xian-vm-core"
 version = "0.3.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=9fcf261953493127b65ddf34339c046208bd93ee#9fcf261953493127b65ddf34339c046208bd93ee"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=e5e525b21dfbee031be70b79f6eb41de6f943b9f#e5e525b21dfbee031be70b79f6eb41de6f943b9f"
 dependencies = [
  "base64",
  "chrono",

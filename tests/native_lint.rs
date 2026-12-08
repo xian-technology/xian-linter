@@ -47,6 +47,29 @@ fn numeric_helpers_are_default_builtins_only_in_v2() {
 }
 
 #[test]
+fn current_profile_reports_public_names_unavailable_to_transactions() {
+    for (source, name) in [
+        ("@export\ndef _total():\n    return 1\n", "_total"),
+        (
+            "@export\ndef total(*, _amount: int):\n    return 1\n",
+            "_amount",
+        ),
+    ] {
+        let diagnostics = lint(source, LintMode::V2, None);
+        let [diagnostic] = diagnostics.as_slice() else {
+            panic!("expected one ABI diagnostic for {source}: {diagnostics:?}");
+        };
+        assert_eq!(diagnostic.code, "xian.lint.E025");
+        assert!(diagnostic.message.contains(name), "{diagnostic:?}");
+        assert!(diagnostic.position.is_some());
+
+        for mode in [LintMode::V1, LintMode::Python] {
+            assert!(lint(source, mode, None).is_empty());
+        }
+    }
+}
+
+#[test]
 fn every_profile_enforces_the_shared_compiler_limits() {
     let limits = xian_compiler_core::compiler_limits();
     let cases = [
