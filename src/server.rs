@@ -16,7 +16,7 @@ use serde::Deserialize;
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use xian_compiler_core::CompilerDiagnostic;
 
-use crate::{Diagnostic, LintMode, LintResponse, lint};
+use crate::{Diagnostic, LintMode, LintResponse, lint, source_size_diagnostic};
 
 const LIMIT: usize = 1_000_000;
 const MAX_GZIP_RATIO: usize = 100;
@@ -137,12 +137,16 @@ fn lint_body(
             &decoded
         }
     };
-    let source = String::from_utf8_lossy(bytes);
+    if let Some(diagnostic) = source_size_diagnostic(bytes.len()) {
+        return Ok(Json(vec![diagnostic].into()));
+    }
+    let source =
+        std::str::from_utf8(bytes).map_err(|_| bad_request("Source must be valid UTF-8"))?;
     if source.trim().is_empty() {
         return Err(bad_request("Empty code"));
     }
     Ok(Json(
-        lint(&source, mode, query.whitelist().as_deref()).into(),
+        lint(source, mode, query.whitelist().as_deref()).into(),
     ))
 }
 

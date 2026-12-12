@@ -6,7 +6,7 @@ use std::{
     process::ExitCode,
 };
 
-use xian_linter::{LintMode, LintResponse, lint, server};
+use xian_linter::{LintMode, LintResponse, lint, server, source_size_diagnostic};
 
 const USAGE: &str = "Usage: xian-linter [serve | check [FILE|-] [--mode PROFILE]]";
 
@@ -44,7 +44,15 @@ fn run(args: &[OsString]) -> CliResult {
 fn check<'a>(args: impl Iterator<Item = &'a OsStr>) -> CliResult {
     let (path, mode) = check_options(args)?;
     let source = read_source(path)?;
-    let response = LintResponse::from(lint(&source, mode, None));
+    let diagnostics = match source_size_diagnostic(source.len()) {
+        Some(diagnostic) => vec![diagnostic],
+        None => lint(
+            std::str::from_utf8(&source).map_err(|_| "Source must be valid UTF-8")?,
+            mode,
+            None,
+        ),
+    };
+    let response = LintResponse::from(diagnostics);
     println!("{}", serde_json::to_string(&response)?);
     Ok(if response.success {
         ExitCode::SUCCESS
@@ -80,7 +88,7 @@ fn is_input_path(arg: &OsStr) -> bool {
     arg == "-" || !arg.as_encoded_bytes().starts_with(b"-")
 }
 
-fn read_source(path: &OsStr) -> io::Result<String> {
+fn read_source(path: &OsStr) -> io::Result<Vec<u8>> {
     // Read one byte past the compiler's limit so lint still reports its own diagnostic.
     let reader: Box<dyn Read> = if path == "-" {
         Box::new(io::stdin().lock())
@@ -91,5 +99,5 @@ fn read_source(path: &OsStr) -> io::Result<String> {
     reader
         .take(xian_compiler_core::MAX_SOURCE_BYTES as u64 + 1)
         .read_to_end(&mut bytes)?;
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
+    Ok(bytes)
 }

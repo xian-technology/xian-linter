@@ -13,6 +13,29 @@ use xian_linter::server::router;
 
 const VALID: &str = "@export\ndef f():\n    return 1\n";
 
+#[tokio::test]
+async fn every_source_transport_rejects_invalid_utf8() {
+    let app = router(None).unwrap();
+    let source = b"@export\ndef f():\n    return '\xff'\n";
+    for (path, body) in [
+        ("/lint", source.to_vec()),
+        ("/lint_base64", STANDARD.encode(source).into_bytes()),
+        ("/lint_gzip", gzip(source)),
+    ] {
+        assert_eq!(
+            post(app.clone(), path, body).await,
+            (
+                StatusCode::BAD_REQUEST,
+                json!({"detail": "Source must be valid UTF-8"})
+            ),
+        );
+    }
+    let mut over_limit = vec![b' '; xian_compiler_core::MAX_SOURCE_BYTES];
+    over_limit.extend_from_slice("雪".as_bytes());
+    let (_, body) = post(app, "/lint", over_limit).await;
+    assert_eq!(body["errors"][0]["code"], "xian.limit.source_bytes");
+}
+
 fn gzip(source: &[u8]) -> Vec<u8> {
     let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
     encoder.write_all(source).unwrap();

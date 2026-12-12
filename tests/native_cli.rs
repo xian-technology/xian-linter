@@ -5,7 +5,7 @@ use std::{
 
 use serde_json::Value;
 
-fn invoke(args: &[&str], input: &str) -> Output {
+fn invoke(args: &[&str], input: impl AsRef<[u8]>) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_xian-linter"))
         .args(args)
         .stdin(Stdio::piped())
@@ -17,9 +17,17 @@ fn invoke(args: &[&str], input: &str) -> Output {
         .stdin
         .take()
         .unwrap()
-        .write_all(input.as_bytes())
+        .write_all(input.as_ref())
         .unwrap();
     child.wait_with_output().unwrap()
+}
+
+#[test]
+fn check_rejects_invalid_utf8() {
+    let result = invoke(&["check"], b"@export\ndef f():\n    return '\xff'\n");
+    assert_eq!(result.status.code(), Some(2));
+    assert!(result.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("UTF-8"));
 }
 
 #[test]

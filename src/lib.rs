@@ -13,6 +13,18 @@ mod python;
 pub mod server;
 mod warnings;
 
+/// Report the compiler's byte limit before decoding source from a transport.
+pub fn source_size_diagnostic(byte_count: usize) -> Option<Diagnostic> {
+    let limit = xian_compiler_core::MAX_SOURCE_BYTES;
+    (byte_count > limit).then(|| {
+        CompilerDiagnostic::error(
+            "xian.limit.source_bytes",
+            format!("contract source exceeds the maximum of {limit} UTF-8 bytes"),
+        )
+        .into()
+    })
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum LintMode {
     Python,

@@ -19,6 +19,8 @@ xian-linter serve
 `check` prints the same JSON as the HTTP service. It exits with status 0 when
 there are no findings, 1 when diagnostics are present, and 2 for a command or
 I/O failure. `xian-linter` without arguments starts the service.
+Files and standard input must contain valid UTF-8. Invalid source encoding exits
+with status 2 and a message on standard error.
 
 The default profile is `xian_vm_v2`. Use `--mode xian_vm_v1` with `check`, or
 `?mode=xian_vm_v1` with HTTP, to check historical contracts. The compatibility
@@ -27,7 +29,8 @@ mode `python` selects V1 compiler rules and skips VM IR validation.
 ## HTTP Service
 
 `POST /lint` takes raw source. `POST /lint_base64` takes standard base64 and
-`POST /lint_gzip` takes a gzip body. All accept `mode` and
+`POST /lint_gzip` takes a gzip body. Each endpoint requires valid UTF-8 after
+decoding and returns HTTP 400 for malformed source encoding. All accept `mode` and
 `whitelist_patterns` query parameters. A nonempty comma-separated whitelist
 replaces the profile's default list of names excluded from undefined-name
 warnings.
