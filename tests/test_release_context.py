@@ -86,13 +86,17 @@ def test_all_linter_platform_wheels_require_native_bindings(tmp_path):
 
 
 @pytest.mark.parametrize("file", ["Cargo.toml", "Cargo.lock"])
-def test_manifest_rejects_a_different_cargo_revision(tmp_path, file):
+@pytest.mark.parametrize("crate", ["xian-compiler-core", "xian-vm-core"])
+def test_manifest_rejects_a_different_cargo_revision(tmp_path, file, crate):
     policy = policy_for_root(ROOT)
     component = validate_manifest(load_manifest(ROOT), policy)
     for name in ("Cargo.toml", "Cargo.lock"):
         contents = (ROOT / name).read_text()
         if name == file:
-            contents = contents.replace(component["ref"], "0" * 40, 1)
+            # Transitive crates can use the same Git source before either direct dependency.
+            entry = f"{crate} = " if file == "Cargo.toml" else f'name = "{crate}"'
+            before, after = contents.split(entry, 1)
+            contents = before + entry + after.replace(component["ref"], "0" * 40, 1)
         (tmp_path / name).write_text(contents)
-    with pytest.raises(RuntimeError, match=file):
+    with pytest.raises(RuntimeError, match=f"{file} must pin {crate}"):
         verify_component_lock(tmp_path, policy, component)
