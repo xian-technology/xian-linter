@@ -299,15 +299,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "chrono"
-version = "0.4.45"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
-dependencies = [
- "num-traits",
-]
-
-[[package]]
 name = "clang-sys"
 version = "1.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -762,7 +753,7 @@ version = "0.3.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "01a33cb227f97ee5c419064c31d7c55a7d895f28d8019ccdadc311cc036500c4"
 dependencies = [
- "hax-lib-macros 0.3.7",
+ "hax-lib-macros 0.3.7 (registry+https://github.com/rust-lang/crates.io-index)",
  "num-bigint",
  "num-traits",
 ]
@@ -786,6 +777,18 @@ checksum = "28da835a5f153e9f3d0cc1f42ee605a1cfa9093c93348193793d60a1b0908b51"
 dependencies = [
  "hax-lib-macros-types 0.3.7",
  "proc-macro-error2",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "hax-lib-macros"
+version = "0.3.7"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
+dependencies = [
+ "hax-lib-macros-types 0.3.7",
+ "proc-macro-error3",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -1811,12 +1814,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "proc-macro-error-attr3"
+version = "3.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9e564d14133360e1ae169ffde5da25881b5fa47261665b8e5713c212c27799da"
+dependencies = [
+ "proc-macro2",
+ "quote",
+]
+
+[[package]]
 name = "proc-macro-error2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "11ec05c52be0a07b08061f7dd003e7d7092e0472bc731b4af7bb1ef876109802"
 dependencies = [
  "proc-macro-error-attr2",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "proc-macro-error3"
+version = "3.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8f0d4471b3436c22106b21913b1dda531558918ae9b7ec55d58aa84b43552233"
+dependencies = [
+ "proc-macro-error-attr3",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -2554,6 +2579,15 @@ name = "ryu"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
+
+[[package]]
+name = "sad-chrono"
+version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1b4ceca8325c0291d1f5b2cab1c1c23d096e679be0ec4a6b49f325ed81154ab5"
+dependencies = [
+ "num-traits",
+]
 
 [[package]]
 name = "salsa"
@@ -3413,8 +3447,8 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "xian-compiler-core"
-version = "0.3.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=d729a279de6c698a296aa2f24b4b77d38eb4a163#d729a279de6c698a296aa2f24b4b77d38eb4a163"
+version = "0.3.1"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
 dependencies = [
  "rustpython-ast",
  "rustpython-parser",
@@ -3428,12 +3462,12 @@ dependencies = [
 [[package]]
 name = "xian-contract-abi"
 version = "0.1.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=d729a279de6c698a296aa2f24b4b77d38eb4a163#d729a279de6c698a296aa2f24b4b77d38eb4a163"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
 
 [[package]]
 name = "xian-fastpath-core"
 version = "0.2.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=d729a279de6c698a296aa2f24b4b77d38eb4a163#d729a279de6c698a296aa2f24b4b77d38eb4a163"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
 dependencies = [
  "ed25519-dalek",
  "hex",
@@ -3443,7 +3477,7 @@ dependencies = [
 
 [[package]]
 name = "xian-linter"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "axum",
  "base64",
@@ -3464,7 +3498,7 @@ dependencies = [
 [[package]]
 name = "xian-matrict"
 version = "0.1.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=d729a279de6c698a296aa2f24b4b77d38eb4a163#d729a279de6c698a296aa2f24b4b77d38eb4a163"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
 dependencies = [
  "base64",
  "cc",
@@ -3476,22 +3510,23 @@ dependencies = [
 [[package]]
 name = "xian-numeric"
 version = "0.1.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=d729a279de6c698a296aa2f24b4b77d38eb4a163#d729a279de6c698a296aa2f24b4b77d38eb4a163"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
 
 [[package]]
 name = "xian-vm-core"
-version = "0.3.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=d729a279de6c698a296aa2f24b4b77d38eb4a163#d729a279de6c698a296aa2f24b4b77d38eb4a163"
+version = "0.3.2"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
 dependencies = [
  "base64",
- "chrono",
  "ed25519-dalek",
+ "hax-lib-macros 0.3.7 (git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad)",
  "hex",
  "libcrux-ml-dsa",
  "libm",
  "memchr",
  "num-bigint",
  "num-traits",
+ "sad-chrono",
  "serde",
  "serde_json",
  "sha2",
