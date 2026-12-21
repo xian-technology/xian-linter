@@ -785,7 +785,7 @@ dependencies = [
 [[package]]
 name = "hax-lib-macros"
 version = "0.3.7"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=d4aac2f39dccb890ec05bafc6844ba94af39ef32#d4aac2f39dccb890ec05bafc6844ba94af39ef32"
 dependencies = [
  "hax-lib-macros-types 0.3.7",
  "proc-macro-error3",
@@ -3448,7 +3448,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 [[package]]
 name = "xian-compiler-core"
 version = "0.3.1"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=d4aac2f39dccb890ec05bafc6844ba94af39ef32#d4aac2f39dccb890ec05bafc6844ba94af39ef32"
 dependencies = [
  "rustpython-ast",
  "rustpython-parser",
@@ -3462,13 +3462,14 @@ dependencies = [
 [[package]]
 name = "xian-contract-abi"
 version = "0.1.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=d4aac2f39dccb890ec05bafc6844ba94af39ef32#d4aac2f39dccb890ec05bafc6844ba94af39ef32"
 
 [[package]]
 name = "xian-fastpath-core"
 version = "0.2.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=d4aac2f39dccb890ec05bafc6844ba94af39ef32#d4aac2f39dccb890ec05bafc6844ba94af39ef32"
 dependencies = [
+ "base64",
  "ed25519-dalek",
  "hex",
  "serde_json",
@@ -3498,7 +3499,7 @@ dependencies = [
 [[package]]
 name = "xian-matrict"
 version = "0.1.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=d4aac2f39dccb890ec05bafc6844ba94af39ef32#d4aac2f39dccb890ec05bafc6844ba94af39ef32"
 dependencies = [
  "base64",
  "cc",
@@ -3510,16 +3511,16 @@ dependencies = [
 [[package]]
 name = "xian-numeric"
 version = "0.1.0"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=d4aac2f39dccb890ec05bafc6844ba94af39ef32#d4aac2f39dccb890ec05bafc6844ba94af39ef32"
 
 [[package]]
 name = "xian-vm-core"
 version = "0.3.2"
-source = "git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad#2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad"
+source = "git+https://github.com/xian-technology/xian-contracting.git?rev=d4aac2f39dccb890ec05bafc6844ba94af39ef32#d4aac2f39dccb890ec05bafc6844ba94af39ef32"
 dependencies = [
  "base64",
  "ed25519-dalek",
- "hax-lib-macros 0.3.7 (git+https://github.com/xian-technology/xian-contracting.git?rev=2de5ad8e76eeba06526b7cdc9c60eb30d76ac3ad)",
+ "hax-lib-macros 0.3.7 (git+https://github.com/xian-technology/xian-contracting.git?rev=d4aac2f39dccb890ec05bafc6844ba94af39ef32)",
  "hex",
  "libcrux-ml-dsa",
  "libm",
