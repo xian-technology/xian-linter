@@ -146,7 +146,7 @@ fn lint_body(
         return Err(bad_request("Empty code"));
     }
     Ok(Json(
-        lint(source, mode, query.whitelist().as_deref()).into(),
+        lint(source, mode, query.whitelist().as_deref(), None).into(),
     ))
 }
 

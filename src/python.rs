@@ -3,25 +3,31 @@ use pyo3::{
     prelude::*,
 };
 
-use crate::{LintMode, lint, server};
+use crate::{ContractName, LintMode, lint, server};
 
 #[pyfunction]
-#[pyo3(signature = (source, whitelist=None, mode=None))]
+#[pyo3(signature = (source, whitelist=None, mode=None, contract_name=None))]
 fn lint_json(
     py: Python<'_>,
     source: &str,
     whitelist: Option<Vec<String>>,
     mode: Option<&str>,
+    contract_name: Option<&str>,
 ) -> PyResult<String> {
+    let invalid = |error: &dyn std::error::Error| PyValueError::new_err(error.to_string());
     let mode = mode
         .unwrap_or_default()
         .parse::<LintMode>()
-        .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        .map_err(|error| invalid(&error))?;
+    let contract = contract_name
+        .map(str::parse::<ContractName>)
+        .transpose()
+        .map_err(|error| invalid(&error))?;
     py.detach(|| {
         let names = whitelist
             .as_ref()
             .map(|names| names.iter().map(String::as_str).collect::<Vec<_>>());
-        serde_json::to_string(&lint(source, mode, names.as_deref()))
+        serde_json::to_string(&lint(source, mode, names.as_deref(), contract.as_ref()))
             .map_err(|error| PyRuntimeError::new_err(error.to_string()))
     })
 }

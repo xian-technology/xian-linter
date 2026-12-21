@@ -5,7 +5,7 @@ use std::{fmt, str::FromStr};
 use serde::Serialize;
 use xian_compiler_core::{
     CompileOptions, CompilerDiagnostic, DiagnosticSeverity, XIAN_VM_V1_PROFILE, XIAN_VM_V2_PROFILE,
-    compile_contract_artifact,
+    compile_contract_artifact, constants::is_safe_contract_name,
 };
 
 #[cfg(feature = "python")]
@@ -75,6 +75,44 @@ impl FromStr for LintMode {
     }
 }
 
+/// A name a contract can be deployed under, so lint can report a self-import (E027).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ContractName(String);
+
+impl ContractName {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+#[derive(Debug)]
+pub struct InvalidContractName(String);
+
+impl fmt::Display for InvalidContractName {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "Invalid contract name '{}': contract names are 1 to 64 lowercase ASCII letters, \
+             digits or underscores and start with a letter",
+            self.0
+        )
+    }
+}
+
+impl std::error::Error for InvalidContractName {}
+
+impl FromStr for ContractName {
+    type Err = InvalidContractName;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        if is_safe_contract_name(value) {
+            Ok(Self(value.to_owned()))
+        } else {
+            Err(InvalidContractName(value.to_owned()))
+        }
+    }
+}
+
 #[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct Position {
     pub line: u32,
@@ -122,7 +160,11 @@ impl From<Vec<Diagnostic>> for LintResponse {
     }
 }
 
-fn contract_diagnostics(source: &str, mode: LintMode) -> Vec<Diagnostic> {
+fn contract_diagnostics(
+    source: &str,
+    mode: LintMode,
+    contract: Option<&ContractName>,
+) -> Vec<Diagnostic> {
     let profile = if mode == LintMode::Python {
         XIAN_VM_V1_PROFILE
     } else {
@@ -131,7 +173,9 @@ fn contract_diagnostics(source: &str, mode: LintMode) -> Vec<Diagnostic> {
     let options = CompileOptions {
         vm_profile: profile.to_owned(),
     };
-    let artifact = match compile_contract_artifact("__main__", source, &options) {
+    // An unnamed source compiles as `__main__`, which no import can name.
+    let module_name = contract.map_or("__main__", ContractName::as_str);
+    let artifact = match compile_contract_artifact(module_name, source, &options) {
         Ok(artifact) => artifact,
         Err(errors) => return errors.into_iter().map(Diagnostic::from).collect(),
     };
@@ -151,8 +195,14 @@ fn contract_diagnostics(source: &str, mode: LintMode) -> Vec<Diagnostic> {
 }
 
 /// Lint a contract. A supplied whitelist replaces the profile's default built-ins.
-pub fn lint(source: &str, mode: LintMode, whitelist: Option<&[&str]>) -> Vec<Diagnostic> {
-    let mut errors = contract_diagnostics(source, mode);
+/// A contract name also reports an import of the contract itself.
+pub fn lint(
+    source: &str,
+    mode: LintMode,
+    whitelist: Option<&[&str]>,
+    contract: Option<&ContractName>,
+) -> Vec<Diagnostic> {
+    let mut errors = contract_diagnostics(source, mode, contract);
     if !errors.iter().any(|error| {
         error.code.starts_with("xian.syntax.") || error.code.starts_with("xian.limit.")
     }) {

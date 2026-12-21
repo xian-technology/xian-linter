@@ -26,6 +26,18 @@ The default profile is `xian_vm_v2`. Use `--mode xian_vm_v1` with `check`, or
 `?mode=xian_vm_v1` with HTTP, to check historical contracts. The compatibility
 mode `python` selects V1 compiler rules and skips VM IR validation.
 
+Without a name, the linter cannot know which contract the source becomes, so
+it cannot report a contract that imports itself (`xian.lint.E027`). Pass the
+name the contract will be deployed under to check that too:
+
+```bash
+xian-linter check con_token.py --contract-name con_token
+```
+
+The name must follow the deployment rule: 1 to 64 lowercase ASCII letters,
+digits or underscores, starting with a letter. An invalid name exits with
+status 2.
+
 ## HTTP Service
 
 `POST /lint` takes raw source. `POST /lint_base64` takes standard base64 and
@@ -59,7 +71,12 @@ from xian_linter import lint_code_inline, lint_code_sync
 
 diagnostics = lint_code_sync("@export\ndef transfer():\n    return 1\n")
 all_names = lint_code_inline(source, whitelist_patterns=[])
+named = lint_code_sync(source, contract_name="con_token")
 ```
+
+`contract_name` works with `lint_code_sync`, `lint_code_inline` and the async
+`lint_code`; an invalid name raises `ValueError`. The Rust API takes the same
+name as an optional `ContractName` argument to `lint`.
 
 The package preserves the existing models and inline functions. It also
 installs a service launcher named `xian-linter`. Use the standalone executable

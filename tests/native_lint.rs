@@ -1,8 +1,8 @@
-use xian_linter::{LintMode, lint};
+use xian_linter::{ContractName, LintMode, lint};
 
 #[test]
 fn native_api_reports_compiler_errors_and_name_warnings() {
-    let diagnostics = lint("class Bad:\n    pass\n", LintMode::default(), None);
+    let diagnostics = lint("class Bad:\n    pass\n", LintMode::default(), None, None);
     assert_eq!(
         diagnostics[0].code,
         "xian.syntax.unsupported_statement.class_def"
@@ -11,6 +11,7 @@ fn native_api_reports_compiler_errors_and_name_warnings() {
     let diagnostics = lint(
         "@export\ndef f():\n    return ('雪', missing_name)\n",
         LintMode::default(),
+        None,
         None,
     );
     let [warning] = diagnostics.as_slice() else {
@@ -25,7 +26,7 @@ fn native_api_reports_compiler_errors_and_name_warnings() {
 #[test]
 fn compiler_diagnostics_point_into_the_submitted_text() {
     let source = "@export\ndef ping():\n    return 1\n\n# Keep this note.\n\n\n@export\ndef ping():\n    return 2\n";
-    let diagnostics = lint(source, LintMode::V2, None);
+    let diagnostics = lint(source, LintMode::V2, None, None);
     let diagnostic = diagnostics
         .iter()
         .find(|diagnostic| diagnostic.code == "xian.ir.lowering_error")
@@ -36,7 +37,7 @@ fn compiler_diagnostics_point_into_the_submitted_text() {
 
 #[test]
 fn unexpected_eof_marks_a_point_in_the_source() {
-    let diagnostics = lint("雪 = (", LintMode::V2, None);
+    let diagnostics = lint("雪 = (", LintMode::V2, None, None);
     let diagnostic = diagnostics
         .iter()
         .find(|diagnostic| diagnostic.code == "xian.syntax.parse_error")
@@ -57,10 +58,10 @@ fn unexpected_eof_marks_a_point_in_the_source() {
 fn contract_helper_is_a_default_builtin() {
     let source = "@export\ndef info():\n    return Contract.get_info('currency')\n";
     for mode in LintMode::ALL {
-        assert!(lint(source, mode, None).is_empty(), "{mode:?}");
+        assert!(lint(source, mode, None, None).is_empty(), "{mode:?}");
     }
 
-    let warnings = lint(source, LintMode::V2, Some(&["export"]));
+    let warnings = lint(source, LintMode::V2, Some(&["export"]), None);
     assert_eq!(warnings.len(), 1);
     assert_eq!(warnings[0].message, "undefined name 'Contract'");
 }
@@ -68,10 +69,10 @@ fn contract_helper_is_a_default_builtin() {
 #[test]
 fn numeric_helpers_are_default_builtins_only_in_v2() {
     let source = "@export\ndef f():\n    return sqrt(4)\n";
-    assert!(lint(source, LintMode::V2, None).is_empty());
+    assert!(lint(source, LintMode::V2, None, None).is_empty());
 
     for mode in [LintMode::V1, LintMode::Python] {
-        assert!(lint(source, mode, None).iter().any(|diagnostic| {
+        assert!(lint(source, mode, None, None).iter().any(|diagnostic| {
             diagnostic.code == "W001" && diagnostic.message == "undefined name 'sqrt'"
         }));
     }
@@ -86,7 +87,7 @@ fn current_profile_reports_public_names_unavailable_to_transactions() {
             "_amount",
         ),
     ] {
-        let diagnostics = lint(source, LintMode::V2, None);
+        let diagnostics = lint(source, LintMode::V2, None, None);
         let [diagnostic] = diagnostics.as_slice() else {
             panic!("expected one ABI diagnostic for {source}: {diagnostics:?}");
         };
@@ -95,7 +96,7 @@ fn current_profile_reports_public_names_unavailable_to_transactions() {
         assert!(diagnostic.position.is_some());
 
         for mode in [LintMode::V1, LintMode::Python] {
-            assert!(lint(source, mode, None).is_empty());
+            assert!(lint(source, mode, None, None).is_empty());
         }
     }
 }
@@ -133,7 +134,7 @@ fn every_profile_enforces_the_shared_compiler_limits() {
     ];
     for mode in LintMode::ALL {
         for (code, source) in &cases {
-            let errors = lint(source, mode, None);
+            let errors = lint(source, mode, None, None);
             assert_eq!(
                 errors
                     .iter()
@@ -148,7 +149,7 @@ fn every_profile_enforces_the_shared_compiler_limits() {
 #[test]
 fn warnings_cover_unused_bindings_and_respect_the_exact_whitelist() {
     let source = "import currency\n\n@export\ndef f():\n    unused = 1\n    return my_helper + my_helper_other  # noqa\n";
-    let errors = lint(source, LintMode::V2, Some(&["export", "my_helper"]));
+    let errors = lint(source, LintMode::V2, Some(&["export", "my_helper"]), None);
     let warnings: Vec<_> = errors
         .iter()
         .filter(|error| error.code == "W001")
@@ -162,4 +163,49 @@ fn warnings_cover_unused_bindings_and_respect_the_exact_whitelist() {
             "undefined name 'my_helper_other'",
         ]
     );
+}
+
+#[test]
+fn a_named_contract_cannot_import_itself() {
+    let source = "import con_self\n\n@export\ndef f():\n    return con_self.f()\n";
+    let self_imports = |name: Option<&ContractName>| {
+        lint(source, LintMode::V2, None, name)
+            .into_iter()
+            .filter(|error| error.code == "xian.lint.E027")
+            .map(|error| error.message)
+            .collect::<Vec<_>>()
+    };
+    let named: ContractName = "con_self".parse().unwrap();
+    assert_eq!(
+        self_imports(Some(&named)),
+        ["Contract 'con_self' cannot import itself"]
+    );
+    assert!(self_imports(None).is_empty());
+    let other: ContractName = "con_other".parse().unwrap();
+    assert!(self_imports(Some(&other)).is_empty());
+}
+
+#[test]
+fn contract_names_follow_the_deployment_rule() {
+    for name in ["a", "con_x_9", &"c".repeat(64)] {
+        assert_eq!(name.parse::<ContractName>().unwrap().as_str(), name);
+    }
+    for name in [
+        "",
+        "Con_x",
+        "1con",
+        "_con",
+        "con-x",
+        "con_é",
+        &"c".repeat(65),
+    ] {
+        let error = name.parse::<ContractName>().unwrap_err().to_string();
+        assert_eq!(
+            error,
+            format!(
+                "Invalid contract name '{name}': contract names are 1 to 64 lowercase ASCII \
+                 letters, digits or underscores and start with a letter"
+            )
+        );
+    }
 }

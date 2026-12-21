@@ -40,9 +40,11 @@ def lint_code_sync(
     whitelist: frozenset[str] | None = None,
     *,
     mode: str | None = DEFAULT_LINT_MODE,
+    contract_name: str | None = None,
 ) -> list[LintErrorModel]:
+    """Lint ``code``; a ``contract_name`` also reports an import of the contract itself."""
     names = None if whitelist is None else list(whitelist)
-    return _DIAGNOSTICS.validate_json(_native.lint_json(code, names, mode))
+    return _DIAGNOSTICS.validate_json(_native.lint_json(code, names, mode, contract_name))
 
 
 def lint_code_inline(
@@ -50,9 +52,10 @@ def lint_code_inline(
     whitelist_patterns: Iterable[str] | None = None,
     *,
     mode: str | None = DEFAULT_LINT_MODE,
+    contract_name: str | None = None,
 ) -> list[LintErrorModel]:
     names = None if whitelist_patterns is None else frozenset(whitelist_patterns)
-    return lint_code_sync(code, names, mode=mode)
+    return lint_code_sync(code, names, mode=mode, contract_name=contract_name)
 
 
 async def lint_code(
@@ -60,5 +63,8 @@ async def lint_code(
     whitelist: frozenset[str] | None = None,
     *,
     mode: str | None = DEFAULT_LINT_MODE,
+    contract_name: str | None = None,
 ) -> list[LintErrorModel]:
-    return await asyncio.to_thread(lint_code_sync, code, whitelist, mode=mode)
+    return await asyncio.to_thread(
+        lint_code_sync, code, whitelist, mode=mode, contract_name=contract_name
+    )

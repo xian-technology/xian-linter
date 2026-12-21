@@ -61,6 +61,41 @@ fn help_version_and_invalid_usage_have_distinct_exit_status() {
     assert!(String::from_utf8_lossy(&result.stderr).contains("Unsupported lint mode"));
 }
 
+#[test]
+fn check_reports_a_self_import_only_for_the_named_contract() {
+    let source = "import con_self\n\n@export\ndef f():\n    return con_self.f()\n";
+    let result = invoke(&["check", "-", "--contract-name", "con_self"], source);
+    assert_eq!(result.status.code(), Some(1), "{result:?}");
+    let report: Value = serde_json::from_slice(&result.stdout).unwrap();
+    let codes: Vec<_> = report["errors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|error| error["code"].as_str().unwrap())
+        .collect();
+    assert_eq!(codes, ["xian.lint.E027"]);
+
+    assert_eq!(invoke(&["check"], source).status.code(), Some(0));
+
+    let result = invoke(&["check", "--contract-name", "Con_Self"], source);
+    assert_eq!(result.status.code(), Some(2));
+    assert!(result.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("Invalid contract name 'Con_Self'"));
+    for args in [
+        &["check", "--contract-name"][..],
+        &[
+            "check",
+            "--contract-name",
+            "con_a",
+            "--contract-name",
+            "con_b",
+        ],
+        &["check", "--mode", "xian_vm_v2", "--mode", "xian_vm_v2"],
+    ] {
+        assert_eq!(invoke(args, source).status.code(), Some(2), "{args:?}");
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn check_handles_native_paths_that_are_not_utf8() {

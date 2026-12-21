@@ -208,6 +208,33 @@ def test_unsupported_lint_mode_is_rejected():
         lint_code_inline(_valid_vm_source(), mode="unknown")
 
 
+SELF_IMPORT = "import con_self\n\n@export\ndef f():\n    return con_self.f()\n"
+
+
+def _self_import_messages(errors: list[LintErrorModel]) -> list[str]:
+    return [error.message for error in errors if error.code == "xian.lint.E027"]
+
+
+def test_named_contract_reports_its_own_import():
+    expected = ["Contract 'con_self' cannot import itself"]
+    assert _self_import_messages(lint_code_sync(SELF_IMPORT, contract_name="con_self")) == expected
+    assert (
+        _self_import_messages(lint_code_inline(SELF_IMPORT, contract_name="con_self")) == expected
+    )
+    assert (
+        _self_import_messages(asyncio.run(lint_code(SELF_IMPORT, contract_name="con_self")))
+        == expected
+    )
+    assert _self_import_messages(lint_code_sync(SELF_IMPORT)) == []
+    assert _self_import_messages(lint_code_sync(SELF_IMPORT, contract_name="con_other")) == []
+
+
+@pytest.mark.parametrize("name", ["", "Con_self", "1con", "c" * 65])
+def test_invalid_contract_name_is_rejected(name: str):
+    with pytest.raises(ValueError, match="Invalid contract name"):
+        lint_code_sync(SELF_IMPORT, contract_name=name)
+
+
 def compiler_fixture_modes():
     for path in sorted(COMPILER_FIXTURE_DIR.glob("*.json")):
         profile = json.loads(path.read_text(encoding="utf-8"))["vm_profile"]

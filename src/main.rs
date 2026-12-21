@@ -6,9 +6,10 @@ use std::{
     process::ExitCode,
 };
 
-use xian_linter::{LintMode, LintResponse, lint, server, source_size_diagnostic};
+use xian_linter::{ContractName, LintMode, LintResponse, lint, server, source_size_diagnostic};
 
-const USAGE: &str = "Usage: xian-linter [serve | check [FILE|-] [--mode PROFILE]]";
+const USAGE: &str =
+    "Usage: xian-linter [serve | check [FILE|-] [--mode PROFILE] [--contract-name NAME]]";
 
 fn main() -> ExitCode {
     match run(&env::args_os().skip(1).collect::<Vec<_>>()) {
@@ -42,14 +43,19 @@ fn run(args: &[OsString]) -> CliResult {
 }
 
 fn check<'a>(args: impl Iterator<Item = &'a OsStr>) -> CliResult {
-    let (path, mode) = check_options(args)?;
-    let source = read_source(path)?;
+    let CheckOptions {
+        path,
+        mode,
+        contract,
+    } = check_options(args)?;
+    let source = read_source(path.unwrap_or_else(|| OsStr::new("-")))?;
     let diagnostics = match source_size_diagnostic(source.len()) {
         Some(diagnostic) => vec![diagnostic],
         None => lint(
             std::str::from_utf8(&source).map_err(|_| "Source must be valid UTF-8")?,
-            mode,
+            mode.unwrap_or_default(),
             None,
+            contract.as_ref(),
         ),
     };
     let response = LintResponse::from(diagnostics);
@@ -63,25 +69,42 @@ fn check<'a>(args: impl Iterator<Item = &'a OsStr>) -> CliResult {
 
 type CliError = Box<dyn std::error::Error + Send + Sync>;
 
+#[derive(Default)]
+struct CheckOptions<'a> {
+    path: Option<&'a OsStr>,
+    mode: Option<LintMode>,
+    contract: Option<ContractName>,
+}
+
 fn check_options<'a>(
     mut args: impl Iterator<Item = &'a OsStr>,
-) -> Result<(&'a OsStr, LintMode), CliError> {
-    let mut path = None;
-    let mut mode = None;
+) -> Result<CheckOptions<'a>, CliError> {
+    let mut options = CheckOptions::default();
     while let Some(arg) = args.next() {
         match arg.to_str() {
-            Some("--mode") if mode.is_none() => {
-                let value = args.next().and_then(OsStr::to_str).ok_or(USAGE)?;
-                mode = Some(value.parse()?);
-            }
-            _ if path.is_none() && is_input_path(arg) => path = Some(arg),
+            Some("--mode") => set_once(&mut options.mode, &mut args)?,
+            Some("--contract-name") => set_once(&mut options.contract, &mut args)?,
+            _ if options.path.is_none() && is_input_path(arg) => options.path = Some(arg),
             _ => return Err(USAGE.into()),
         }
     }
-    Ok((
-        path.unwrap_or_else(|| OsStr::new("-")),
-        mode.unwrap_or_default(),
-    ))
+    Ok(options)
+}
+
+/// Parse an option's value; giving an option twice is a usage error.
+fn set_once<'a, T>(
+    slot: &mut Option<T>,
+    args: &mut impl Iterator<Item = &'a OsStr>,
+) -> Result<(), CliError>
+where
+    T: std::str::FromStr<Err: std::error::Error + Send + Sync + 'static>,
+{
+    let value = args.next().and_then(OsStr::to_str);
+    let (Some(value), None) = (value, &slot) else {
+        return Err(USAGE.into());
+    };
+    *slot = Some(value.parse()?);
+    Ok(())
 }
 
 fn is_input_path(arg: &OsStr) -> bool {
