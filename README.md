@@ -80,8 +80,9 @@ named = lint_code_sync(source, contract_name="con_token")
 name as an optional `ContractName` argument to `lint`.
 
 The package preserves the existing models and inline functions. It also
-installs a service launcher named `xian-linter`. Use the standalone executable
-for the `check` command or to run the service without Python.
+installs a service launcher named `xian-linter`, which takes no argument but
+`serve`. Use the standalone executable for the `check` command or to run the
+service without Python.
 
 ## Validation
 

@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -355,3 +356,25 @@ def test_linter_does_not_import_compiler_or_vm_python_packages():
         "['xian.syntax.unsupported_statement.class_def']\n"
     )
     subprocess.run([sys.executable, "-c", script], check=True)
+
+
+@pytest.mark.parametrize(
+    ("arguments", "status", "output"),
+    [
+        (["--help"], 0, "usage: xian-linter"),
+        (["check", "contract.py"], 2, "invalid choice: 'check'"),
+        # Reaching the server is enough: this port stops it from starting.
+        ([], 1, "RuntimeError"),
+        (["serve"], 1, "RuntimeError"),
+    ],
+)
+def test_launcher_only_serves_and_answers_other_arguments(arguments, status, output):
+    result = subprocess.run(
+        [sys.executable, "-m", "xian_linter", *arguments],
+        env={**os.environ, "XIAN_LINTER_PORT": "not-a-port"},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == status, result.stderr
+    assert output in result.stdout + result.stderr
