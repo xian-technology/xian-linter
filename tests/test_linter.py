@@ -378,3 +378,10 @@ def test_launcher_only_serves_and_answers_other_arguments(arguments, status, out
     )
     assert result.returncode == status, result.stderr
     assert output in result.stdout + result.stderr
+
+
+def test_package_exports_the_async_api():
+    import xian_linter
+
+    assert xian_linter.lint_code is lint_code
+    assert "lint_code" in xian_linter.__all__
