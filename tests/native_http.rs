@@ -201,6 +201,42 @@ async fn profiles_and_whitelists_are_selected_at_the_boundary() {
 }
 
 #[tokio::test]
+async fn a_contract_name_reports_a_self_import_on_every_transport() {
+    let app = router(None).unwrap();
+    let source = "import con_self\n\n@export\ndef f():\n    return con_self.f()\n";
+    for (path, body) in [
+        ("/lint", source.as_bytes().to_vec()),
+        ("/lint_base64", STANDARD.encode(source).into_bytes()),
+        ("/lint_gzip", gzip(source.as_bytes())),
+    ] {
+        for (query, reported) in [
+            ("?contract_name=con_self", true),
+            ("?contract_name=con_other", false),
+            ("?contract_name=", false),
+            ("", false),
+        ] {
+            let (status, result) = post(app.clone(), &format!("{path}{query}"), body.clone()).await;
+            assert_eq!(status, StatusCode::OK);
+            let codes: Vec<_> = result["errors"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|error| error["code"].as_str().unwrap())
+                .collect();
+            assert_eq!(codes.contains(&"xian.lint.E027"), reported, "{path}{query}");
+        }
+    }
+    let (status, result) = post(app, "/lint?contract_name=Con_Self", source).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(
+        result["detail"]
+            .as_str()
+            .unwrap()
+            .contains("Invalid contract name 'Con_Self'")
+    );
+}
+
+#[tokio::test]
 async fn cors_allows_only_loopback_or_the_configured_origins() {
     let cases = [
         (None, "http://localhost:5173", true),

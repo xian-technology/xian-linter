@@ -16,7 +16,10 @@ use serde::Deserialize;
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use xian_compiler_core::CompilerDiagnostic;
 
-use crate::{Diagnostic, LintMode, LintResponse, lint, source_size_diagnostic};
+use crate::{
+    ContractName, Diagnostic, InvalidContractName, LintMode, LintResponse, lint,
+    source_size_diagnostic,
+};
 
 const LIMIT: usize = 1_000_000;
 const MAX_GZIP_RATIO: usize = 100;
@@ -33,6 +36,7 @@ struct LintQuery {
     mode: Option<String>,
     lint_mode: Option<String>,
     whitelist_patterns: Option<String>,
+    contract_name: Option<String>,
 }
 
 impl LintQuery {
@@ -44,6 +48,15 @@ impl LintQuery {
             .unwrap_or_default()
             .parse::<LintMode>()
             .map_err(|error| BadRequest(error.to_string()))
+    }
+
+    fn contract(&self) -> Result<Option<ContractName>, BadRequest> {
+        self.contract_name
+            .as_deref()
+            .filter(|name| !name.is_empty())
+            .map(str::parse)
+            .transpose()
+            .map_err(|error: InvalidContractName| BadRequest(error.to_string()))
     }
 
     fn whitelist(&self) -> Option<Vec<&str>> {
@@ -105,13 +118,14 @@ async fn lint_request(
     encoding: Encoding,
 ) -> Result<Json<LintResponse>, BadRequest> {
     let mode = query.mode()?;
+    let contract = query.contract()?;
     let body = to_bytes(body, LIMIT)
         .await
         .map_err(|_| bad_request("Code size too large"))?;
     if body.is_empty() {
         return Err(bad_request("Empty request body"));
     }
-    tokio::task::spawn_blocking(move || lint_body(query, mode, &body, encoding))
+    tokio::task::spawn_blocking(move || lint_body(query, mode, contract, &body, encoding))
         .await
         .unwrap_or_else(|error| Ok(processing_error(error)))
 }
@@ -119,6 +133,7 @@ async fn lint_request(
 fn lint_body(
     query: LintQuery,
     mode: LintMode,
+    contract: Option<ContractName>,
     body: &[u8],
     encoding: Encoding,
 ) -> Result<Json<LintResponse>, BadRequest> {
@@ -146,7 +161,13 @@ fn lint_body(
         return Err(bad_request("Empty code"));
     }
     Ok(Json(
-        lint(source, mode, query.whitelist().as_deref(), None).into(),
+        lint(
+            source,
+            mode,
+            query.whitelist().as_deref(),
+            contract.as_ref(),
+        )
+        .into(),
     ))
 }
 

@@ -42,8 +42,9 @@ status 2.
 
 `POST /lint` takes raw source. `POST /lint_base64` takes standard base64 and
 `POST /lint_gzip` takes a gzip body. Each endpoint requires valid UTF-8 after
-decoding and returns HTTP 400 for malformed source encoding. All accept `mode` and
-`whitelist_patterns` query parameters. A nonempty comma-separated whitelist
+decoding and returns HTTP 400 for malformed source encoding. All accept `mode`,
+`contract_name` and `whitelist_patterns` query parameters. An invalid contract
+name returns HTTP 400. A nonempty comma-separated whitelist
 replaces the profile's default list of names excluded from undefined-name
 warnings.
 
