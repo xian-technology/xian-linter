@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "xian-tech-linter"
-version = "0.5.1"
+version = "0.6.0"
 description = "Smart contract linter for the Xian blockchain"
 readme = "README.md"
 license = "MIT"
