@@ -1,6 +1,6 @@
 [package]
 name = "xian-linter"
-version = "0.6.1"
+version = "0.6.0"
 edition = "2024"
 rust-version = "1.98"
 description = "Smart contract linter for the Xian blockchain"

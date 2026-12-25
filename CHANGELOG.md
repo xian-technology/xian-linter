@@ -6,7 +6,11 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-linter/
 
 ## Unreleased
 
-## 0.6.1 - 2026-12-25
+### Changed
+
+- Contracts are checked with the rules of `xian-tech-compiler-core` 0.4.0. It
+  refuses some contracts that passed before, as a network with execution
+  revision 23 does. The changelog of that package lists the new rules.
 
 ### Fixed
 
