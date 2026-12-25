@@ -6,6 +6,8 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-linter/
 
 ## Unreleased
 
+## 0.6.1 - 2026-12-25
+
 ### Fixed
 
 - The `xian-linter` command of the Python package answers `--help` and refuses
