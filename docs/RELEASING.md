@@ -9,9 +9,11 @@ Prereleases may use `alpha.N`, `beta.N`, or `rc.N` suffixes.
 3. If updating Xian Contracting, set the same exact Git commit in both Cargo
    dependencies and in `release-manifest.json`. Update the manifest's crate
    versions and refresh `Cargo.lock`.
-4. Run `uv run --locked python scripts/release_context.py validate-manifest`
+4. Run `python3 ../xian-meta/scripts/changelog.py release X.Y.Z`. It dates the
+   entries in `CHANGELOG.md`, which become the release notes.
+5. Run `uv run --locked python scripts/release_context.py validate-manifest`
    and the full validation from [AGENTS.md](../AGENTS.md).
-5. Commit the release inputs and tag the clean commit.
+6. Commit the release inputs and tag the clean commit.
 
 CI verifies the source SHA, pinned crate versions and lockfiles. It tests
 the binding and standalone tool, builds and smoke-tests platform wheels and
