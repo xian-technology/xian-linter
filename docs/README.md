@@ -1,9 +1,12 @@
 # Docs
 
-This folder contains internal notes for `xian-linter`.
+## Purpose
 
-Start with:
+Design notes and maintenance guides for people who work on `xian-linter`. User documentation is on
+[docs.xian.technology](https://docs.xian.technology).
 
-- `ARCHITECTURE.md`
-- `BACKLOG.md`
-- `RELEASING.md`
+## Contents
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — components and dependency direction
+- [BACKLOG.md](BACKLOG.md) — open work and follow-ups
+- [RELEASING.md](RELEASING.md) — versions and the tag-based release
