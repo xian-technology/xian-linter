@@ -6,6 +6,8 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-linter/
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-25
+
 ### Changed
 
 - Contracts are checked with the rules of `xian-tech-compiler-core` 0.4.0. It

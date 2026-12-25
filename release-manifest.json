@@ -3,14 +3,14 @@
   "components": {
     "xian-contracting": {
       "repository": "xian-technology/xian-contracting",
-      "ref": "76a6a47581397ac68c600091c1b0ab45788f02d4",
+      "ref": "46292b9c9d346b49698a01db227677516959a959",
       "packages": {
         "xian-compiler-core": {
-          "version": "0.3.2",
+          "version": "0.4.0",
           "path": "packages/xian-compiler-core/Cargo.toml"
         },
         "xian-vm-core": {
-          "version": "0.3.3",
+          "version": "0.4.0",
           "path": "packages/xian-vm-core/Cargo.toml"
         }
       }
