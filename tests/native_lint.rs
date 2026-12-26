@@ -165,6 +165,44 @@ fn warnings_cover_unused_bindings_and_respect_the_exact_whitelist() {
     );
 }
 
+/// A contract with `body` outside its only function.
+fn load_diagnostics(body: &str) -> Vec<(String, String)> {
+    let source = format!("{body}\n@export\ndef ping():\n    return 1\n");
+    lint(&source, LintMode::V2, Some(&[]), None)
+        .into_iter()
+        .filter(|error| error.code.starts_with("XVM"))
+        .map(|error| (error.code, error.message))
+        .collect()
+}
+
+#[test]
+fn a_contract_that_cannot_load_is_reported() {
+    for (body, reason) in [
+        ("rate = 1 // 0\n", "division by zero"),
+        ("Bad = LogEvent('Bad', {'x': {'type': list}})\n", "type"),
+    ] {
+        let diagnostics = load_diagnostics(body);
+        let [(code, message)] = diagnostics.as_slice() else {
+            panic!("expected one load diagnostic for {body}: {diagnostics:?}");
+        };
+        assert_eq!(code, "XVM003");
+        assert!(message.contains(reason), "{message}");
+    }
+}
+
+#[test]
+fn what_only_a_chain_or_a_long_run_decides_is_not_reported() {
+    for body in [
+        "started = now\nyear = now.year\nfounder = ctx.caller\nassert block_num > 0\n",
+        "price = Variable()\nassert price.get() == 5\n",
+        "import con_other\nassert con_other.ready() == 5\n",
+        "rate = 0\nwhile True:\n    rate += 1\n",
+        "big = [0] * 100000\nwhile True:\n    big = sorted(big)\n",
+    ] {
+        assert_eq!(load_diagnostics(body), [], "{body}");
+    }
+}
+
 #[test]
 fn a_named_contract_cannot_import_itself() {
     let source = "import con_self\n\n@export\ndef f():\n    return con_self.f()\n";

@@ -8,6 +8,7 @@ use xian_compiler_core::{
     compile_contract_artifact, constants::is_safe_contract_name,
 };
 
+mod loading;
 #[cfg(feature = "python")]
 mod python;
 pub mod server;
@@ -182,16 +183,20 @@ fn contract_diagnostics(
     if mode == LintMode::Python {
         return Vec::new();
     }
-    match xian_vm_core::parse_module_ir(&artifact.vm_ir_json) {
-        Ok(_) => Vec::new(),
-        Err(error) => vec![
-            CompilerDiagnostic::error(
-                "XVM002",
-                format!("Xian VM native IR validation failed: {error}"),
-            )
-            .into(),
-        ],
-    }
+    let problem = match xian_vm_core::parse_module_ir(&artifact.vm_ir_json) {
+        // Current engines run only this profile.
+        Ok(module) if mode == LintMode::V2 => loading::load_failure(module)
+            .map(|error| ("XVM003", format!("Contract fails to load: {error}"))),
+        Ok(_) => None,
+        Err(error) => Some((
+            "XVM002",
+            format!("Xian VM native IR validation failed: {error}"),
+        )),
+    };
+    problem
+        .map(|(code, message)| CompilerDiagnostic::error(code, message).into())
+        .into_iter()
+        .collect()
 }
 
 /// Lint a contract. A supplied whitelist replaces the profile's default built-ins.
