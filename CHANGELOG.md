@@ -6,13 +6,13 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-linter/
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-25
+
 ### Added
 
 - A contract whose code outside its functions fails is reported as `XVM003`. A
   network with execution revision 23 refuses such a contract. Code that needs
   other contracts, stored values or a long calculation is not judged.
-
-## 0.7.0 - 2026-12-25
 
 ### Changed
 
