@@ -29,7 +29,7 @@ jobs:
 
       - name: Check the release
         id: notes
-        uses: xian-technology/xian-meta/.github/actions/check-release@46aad7cfbdef45b0964f031282e79685f8733a74 # main
+        uses: xian-technology/xian-meta/.github/actions/check-release@62252d917dbbaecee275061d1ec4d4b1f745a5c4 # main
 
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -259,7 +259,7 @@ jobs:
           merge-multiple: true
 
       - name: Create GitHub release
-        uses: xian-technology/xian-meta/.github/actions/github-release@46aad7cfbdef45b0964f031282e79685f8733a74 # main
+        uses: xian-technology/xian-meta/.github/actions/github-release@62252d917dbbaecee275061d1ec4d4b1f745a5c4 # main
         with:
           name: xian-tech-linter
           notes: ${{ needs.release-context.outputs.notes }}
