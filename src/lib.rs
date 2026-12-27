@@ -8,11 +8,14 @@ use xian_compiler_core::{
     compile_contract_artifact, constants::is_safe_contract_name,
 };
 
-mod loading;
 #[cfg(feature = "python")]
 mod python;
 pub mod server;
 mod warnings;
+
+/// Chi that judging the load of one contract may use: tens of milliseconds of
+/// work, because the server answers anybody.
+const LOAD_CHI: u64 = 10_000;
 
 /// Report the compiler's byte limit before decoding source from a transport.
 pub fn source_size_diagnostic(byte_count: usize) -> Option<Diagnostic> {
@@ -185,7 +188,7 @@ fn contract_diagnostics(
     }
     let problem = match xian_vm_core::parse_module_ir(&artifact.vm_ir_json) {
         // Current engines run only this profile.
-        Ok(module) if mode == LintMode::V2 => loading::load_failure(module)
+        Ok(module) if mode == LintMode::V2 => xian_vm_core::load_failure(module, LOAD_CHI)
             .map(|error| ("XVM003", format!("Contract fails to load: {error}"))),
         Ok(_) => None,
         Err(error) => Some((

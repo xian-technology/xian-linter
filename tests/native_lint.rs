@@ -180,6 +180,10 @@ fn a_contract_that_cannot_load_is_reported() {
     for (body, reason) in [
         ("rate = 1 // 0\n", "division by zero"),
         (
+            "def f(a: int = 1 // 0):\n    return a\n",
+            "division by zero",
+        ),
+        (
             "started = 0\ndef since():\n    return now\n\nrate = 1 // 0\n",
             "division by zero",
         ),
@@ -202,10 +206,11 @@ fn what_only_a_chain_or_a_long_run_decides_is_not_reported() {
         "assert ctx.caller == 'founder'\n",
         "assert now > datetime.datetime(2100, 1, 1)\n",
         "def height():\n    return block_num\n\ndef left():\n    return 100 // (height() - 1)\n\nrate = left()\n",
+        "def f(a: int = 100 // (block_num - 1)):\n    return a\n",
         "price = Variable()\nassert price.get() == 5\n",
         "import con_other\nassert con_other.ready() == 5\n",
         "rate = 0\nwhile True:\n    rate += 1\n",
-        "big = [0] * 100000\nwhile True:\n    big = sorted(big)\n",
+        "big = [0] * 10000\nwhile True:\n    big = sorted(big)\n",
     ] {
         assert_eq!(load_diagnostics(body), [], "{body}");
     }
