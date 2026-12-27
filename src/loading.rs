@@ -1,5 +1,7 @@
 //! Load a contract as its deployment does. A network refuses a contract whose
 //! code outside its functions fails.
+use serde_json::Value;
+use std::collections::BTreeSet;
 use xian_vm_core::{
     ModuleIr, VmContractCall, VmDateTime, VmExecutionContext, VmExecutionError, VmHost, VmInstance,
     VmValue,
@@ -7,6 +9,9 @@ use xian_vm_core::{
 
 /// Raw chi one load may use, 10,000 chi: tens of milliseconds of work.
 const LOAD_BUDGET: u64 = 10_000_000;
+
+/// Names whose values differ from one deployment to the next.
+const DEPLOYMENT_VALUES: [&str; 5] = ["ctx", "now", "block_num", "block_hash", "chain_id"];
 
 /// A chain of which nothing is known.
 #[derive(Default)]
@@ -100,10 +105,44 @@ fn deployment_context(module: &ModuleIr) -> VmExecutionContext {
     }
 }
 
+/// Add the names that `node` mentions.
+fn collect_names(node: &Value, names: &mut BTreeSet<String>) {
+    match node {
+        Value::Array(items) => items.iter().for_each(|item| collect_names(item, names)),
+        Value::Object(fields) => {
+            if let Some(Value::String(id)) = fields.get("id") {
+                names.insert(id.clone());
+            }
+            fields
+                .values()
+                .for_each(|field| collect_names(field, names));
+        }
+        _ => {}
+    }
+}
+
+/// Whether the code that a load can run mentions a value of the deployment.
+fn uses_deployment_values(module: &ModuleIr) -> bool {
+    let mut names = BTreeSet::new();
+    for node in module.global_declarations.iter().chain(&module.module_body) {
+        collect_names(node, &mut names);
+    }
+    let mut unread: Vec<_> = module.functions.iter().collect();
+    while let Some(called) = unread.iter().position(|item| names.contains(&item.name)) {
+        for node in &unread.swap_remove(called).body {
+            collect_names(node, &mut names);
+        }
+    }
+    DEPLOYMENT_VALUES.iter().any(|name| names.contains(*name))
+}
+
 /// Why no network can load `module`, if that is certain.
 pub(crate) fn load_failure(module: ModuleIr) -> Option<String> {
     let context = deployment_context(&module);
-    let mut chain = UnknownChain::default();
+    let mut chain = UnknownChain {
+        undecided: uses_deployment_values(&module),
+        ..UnknownChain::default()
+    };
     let error = VmInstance::new_with_host(module, context, &mut chain).err()?;
     (!chain.undecided).then(|| error.to_string())
 }

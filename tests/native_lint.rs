@@ -179,6 +179,10 @@ fn load_diagnostics(body: &str) -> Vec<(String, String)> {
 fn a_contract_that_cannot_load_is_reported() {
     for (body, reason) in [
         ("rate = 1 // 0\n", "division by zero"),
+        (
+            "started = 0\ndef since():\n    return now\n\nrate = 1 // 0\n",
+            "division by zero",
+        ),
         ("Bad = LogEvent('Bad', {'x': {'type': list}})\n", "type"),
     ] {
         let diagnostics = load_diagnostics(body);
@@ -194,6 +198,10 @@ fn a_contract_that_cannot_load_is_reported() {
 fn what_only_a_chain_or_a_long_run_decides_is_not_reported() {
     for body in [
         "started = now\nyear = now.year\nfounder = ctx.caller\nassert block_num > 0\n",
+        "assert chain_id == 'xian-1'\n",
+        "assert ctx.caller == 'founder'\n",
+        "assert now > datetime.datetime(2100, 1, 1)\n",
+        "def height():\n    return block_num\n\ndef left():\n    return 100 // (height() - 1)\n\nrate = left()\n",
         "price = Variable()\nassert price.get() == 5\n",
         "import con_other\nassert con_other.ready() == 5\n",
         "rate = 0\nwhile True:\n    rate += 1\n",

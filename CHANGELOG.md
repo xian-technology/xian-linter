@@ -12,7 +12,8 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-linter/
 
 - A contract whose code outside its functions fails is reported as `XVM003`. A
   network with execution revision 23 refuses such a contract. Code that needs
-  other contracts, stored values or a long calculation is not judged.
+  other contracts, stored values, the caller, the time or the chain, or a long
+  calculation is not judged.
 
 ### Changed
 
