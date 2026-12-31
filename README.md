@@ -67,8 +67,9 @@ diagnostics = lint_code_sync("@export\ndef transfer():\n    return 1\n")
 | `--contract-name NAME` | the name the contract will be deployed under |
 | `--mode MODE` | the profile: `xian_vm_v2` (default), `xian_vm_v1` for historical contracts, or `python` for V1 compiler rules without IR validation |
 
-Pass the contract name to also catch a contract that imports itself
-(`xian.lint.E027`), which the linter cannot know otherwise:
+In the default `xian_vm_v2` mode, pass the deployment name to catch a contract
+that imports itself (`xian.lint.E027`). The `xian_vm_v1` and `python` modes
+keep the earlier import rules and skip this check.
 
 ```bash
 xian-linter check con_token.py --contract-name con_token
@@ -92,8 +93,10 @@ curl -X POST http://127.0.0.1:8000/lint --data-binary @contract.py
 
 All endpoints accept the query parameters `mode`, `contract_name` and
 `whitelist_patterns`. A nonempty comma-separated whitelist replaces the profile's
-default list of names that are left out of undefined-name warnings. Malformed
-source encoding and an invalid contract name return HTTP 400.
+default list of names that are left out of undefined-name warnings. Invalid
+UTF-8 in the decoded source, malformed gzip and invalid contract names return
+HTTP 400. Malformed base64 returns HTTP 200 with `success: false` and an
+`E000` diagnostic.
 
 Requests are capped at 1,000,000 bytes. Gzip is capped before and after
 decompression and may expand by at most 100 times. The compiler limits contract
