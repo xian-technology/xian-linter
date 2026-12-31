@@ -6,6 +6,11 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-linter/
 
 ## Unreleased
 
+### Fixed
+
+- Contract loading checks use the same VM core patch as the node. The
+  diagnostics and command-line options are unchanged.
+
 ## 0.7.0 - 2026-12-28
 
 ### Added
