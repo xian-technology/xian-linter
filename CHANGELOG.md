@@ -8,8 +8,8 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-linter/
 
 ### Fixed
 
-- Contract loading checks use the same VM core patch as the node. The
-  diagnostics and command-line options are unchanged.
+- Contract loading and IR validation use `xian-vm-core` 0.5.0, matching
+  the node. Diagnostic codes and command-line options are unchanged.
 
 ## 0.7.0 - 2026-12-28
 
