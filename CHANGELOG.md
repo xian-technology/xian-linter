@@ -6,6 +6,8 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-linter/
 
 ## Unreleased
 
+## 0.7.1 - 2027-01-01
+
 ### Fixed
 
 - Contract loading and IR validation use `xian-vm-core` 0.5.0, matching
